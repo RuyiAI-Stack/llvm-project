@@ -493,8 +493,8 @@ public:
   bool isExpr() const { return Kind == KindTy::Expression; }
   bool isV0Reg() const { return Kind == KindTy::Register && Reg == RISCV::V0; }
   bool isMatrixReg() const {
-    return Kind == KindTy::Register && Reg.id() >= RISCV::AMEM0 &&
-           Reg.id() <= RISCV::AMEM7;
+    return Kind == KindTy::Register && Reg.id() >= RISCV::XTM0 &&
+           Reg.id() <= RISCV::XTM7;
   }
   bool isAnyReg() const {
     return Kind == KindTy::Register &&
@@ -2572,7 +2572,7 @@ ParseStatus RISCVAsmParser::parseMatrixReg(OperandVector &Operands) {
   SMLoc E = getTok().getEndLoc();
   getLexer().Lex();
   Operands.push_back(
-      RISCVOperand::createReg(RISCV::AMEM0 + (Name[1] - '0'), S, E));
+      RISCVOperand::createReg(RISCV::XTM0 + (Name[1] - '0'), S, E));
   return ParseStatus::Success;
 }
 
