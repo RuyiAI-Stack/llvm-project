@@ -32,21 +32,24 @@ let SchedModel = SpacemitA100Model in {
     def SMTA100WriteFPDot : SchedWriteRes<[SMTA100_IME]> { let Latency = 10; }
   }
   def : InstRW<[SMTA100WriteIntDot, ReadDefault, ReadDefault, ReadDefault],
-               (instrs VMADOT, VMADOTU, VMADOTSU, VMADOTUS,
+               (instrs SMT_VMADOTvtype, SMT_VMADOTUvtype,
+                       SMT_VMADOTSUvtype, SMT_VMADOTUSvtype,
                        PseudoSMT_VMADOT_M1, PseudoSMT_VMADOTU_M1,
                        PseudoSMT_VMADOTSU_M1, PseudoSMT_VMADOTUS_M1)>;
   def : InstRW<[SMTA100WriteSparseDot, ReadDefault, ReadDefault, ReadDefault,
                 ReadDefault],
-               (instrs VMADOT_SP, VMADOTU_SP, VMADOTSU_SP, VMADOTUS_SP,
+               (instrs SMT_VMADOT_SP, SMT_VMADOTU_SP,
+                       SMT_VMADOTSU_SP, SMT_VMADOTUS_SP,
                        PseudoSMT_VMADOT_SP_M1, PseudoSMT_VMADOTU_SP_M1,
                        PseudoSMT_VMADOTSU_SP_M1, PseudoSMT_VMADOTUS_SP_M1)>;
   def : InstRW<[SMTA100WriteHPDot, ReadDefault, ReadDefault, ReadDefault,
                 ReadDefault],
-               (instrs VMADOT_HP, VMADOTU_HP, VMADOTSU_HP, VMADOTUS_HP,
+               (instrs SMT_VMADOT_HP, SMT_VMADOTU_HP,
+                       SMT_VMADOTSU_HP, SMT_VMADOTUS_HP,
                        PseudoSMT_VMADOT_HP_M1, PseudoSMT_VMADOTU_HP_M1,
                        PseudoSMT_VMADOTSU_HP_M1, PseudoSMT_VMADOTUS_HP_M1)>;
   def : InstRW<[SMTA100WriteFPDot, ReadDefault, ReadDefault, ReadDefault],
-               (instrs VFWMADOT, PseudoSMT_VFWMADOT_M1)>;
+               (instrs SMT_VFWMADOT, PseudoSMT_VFWMADOT_M1)>;
 
   // K3 A100 LMUL=1 measurements across all supported SEWs and immediates:
   // pack has five-cycle dependency latency / four-cycle reciprocal throughput;
@@ -83,11 +86,12 @@ let SchedModel = SpacemitA100Model in {
     SchedVar<NoSchedPred, [SMTA100WritePack]>
   ]>;
   def : InstRW<[SMTA100WritePack, ReadDefault, ReadDefault],
-               (instrs VPACK_VV, PseudoSMT_VPACK_VV_M1)>;
+               (instrs SMT_VPACK_VV, PseudoSMT_VPACK_VV_M1)>;
   def : InstRW<[SMTA100WriteUnpack, ReadDefault, ReadDefault],
-               (instrs VUPACK_VV, PseudoSMT_VUPACK_VV_M1)>;
+               (instrs SMT_VUPACK_VV, PseudoSMT_VUPACK_VV_M1)>;
   def : InstRW<[SMTA100WriteNarrowPack, ReadDefault, ReadDefault],
-               (instrs VNPACK_VV, VNSPACK_VV, VNPACK4_VV, VNSPACK4_VV,
+               (instrs SMT_VNPACK_VV, SMT_VNSPACK_VV,
+                       SMT_VNPACK4_VV, SMT_VNSPACK4_VV,
                        PseudoSMT_VNPACK_VV_M1, PseudoSMT_VNSPACK_VV_M1,
                        PseudoSMT_VNPACK4_VV_M1, PseudoSMT_VNSPACK4_VV_M1)>;
 }

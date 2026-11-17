@@ -27,6 +27,7 @@ def SiFiveP600Model : SchedMachineModel;
 def SiFiveP800Model : SchedMachineModel;
 def SiFiveX100Model : SchedMachineModel;
 def SiFiveX390Model : SchedMachineModel;
+def SpacemitA100Model : SchedMachineModel;
 def SpacemitX100Model : SchedMachineModel;
 def SpacemitX60Model : SchedMachineModel;
 def SyntacoreSCR1Model : SchedMachineModel;
