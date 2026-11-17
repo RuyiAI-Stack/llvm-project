@@ -962,6 +962,13 @@ checkElementConstraint(Type *Ty,
     return {EltTy->isFloatingPointTy(), "fp"};
   case IITDescriptor::EC_Pointer:
     return {EltTy->isPointerTy(), "pointer"};
+  case IITDescriptor::EC_RISCVZttMatrix:
+  case IITDescriptor::EC_RISCVZttAccumulator: {
+    StringRef Kind = EC == IITDescriptor::EC_RISCVZttMatrix ? "riscv.ztt.matrix"
+                                                            : "riscv.ztt.acc";
+    auto *ExtTy = dyn_cast<TargetExtType>(EltTy);
+    return {ExtTy && ExtTy->getName() == Kind, Kind};
+  }
   }
   llvm_unreachable("invalid element constraint");
 }

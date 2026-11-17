@@ -192,7 +192,7 @@ class SMTPackPseudo<Instruction Base, bit Wide>
 let Predicates = [HasVendorXSMTVDotII, IsRV64] in {
   foreach Op = ["VPACK", "VUPACK", "VNPACK", "VNSPACK", "VNPACK4", "VNSPACK4"] in
     def "PseudoSMT_" # Op # "_VV_M1" :
-        SMTPackPseudo<!cast<Instruction>(Op # "_VV"),
+        SMTPackPseudo<!cast<Instruction>("SMT_" # Op # "_VV"),
                       !or(!eq(Op, "VPACK"), !eq(Op, "VUPACK"))>;
 
   foreach Op = ["vpack", "vupack"] in {
@@ -225,8 +225,8 @@ let Predicates = [HasVendorXSMTVDotII, IsRV64] in {
                   (XLenVT -1), (XLenVT 3))>;
 
   foreach Suffix = ["", "u", "su", "us"] in {
-    defvar HPReal = !cast<Instruction>("VMADOT" # !toupper(Suffix) # "_HP");
-    defvar SPReal = !cast<Instruction>("VMADOT" # !toupper(Suffix) # "_SP");
+    defvar HPReal = !cast<Instruction>("SMT_VMADOT" # !toupper(Suffix) # "_HP");
+    defvar SPReal = !cast<Instruction>("SMT_VMADOT" # !toupper(Suffix) # "_SP");
     defvar HPIntr = !cast<Intrinsic>("int_riscv_ime_vmadot" # Suffix # "_hp");
     defvar SPIntr = !cast<Intrinsic>("int_riscv_ime_vmadot" # Suffix # "_sp");
     def "PseudoSMT_VMADOT" # !toupper(Suffix) # "_HP_M1" :
@@ -244,7 +244,7 @@ let Predicates = [HasVendorXSMTVDotII, IsRV64] in {
                   VRM2:$vd, VRM2NoV0:$vs1, ZZZ_VRSMTNoV0V1:$vs2, ZZZ_VRSMTV0V1:$vmask,
                   smt_uimm2:$imm, (XLenVT 3), (XLenVT -1), (XLenVT 5))>;
 
-    defvar Real = !cast<Instruction>("VMADOT" # !toupper(Suffix));
+    defvar Real = !cast<Instruction>("SMT_VMADOT" # !toupper(Suffix) # "vtype");
     defvar Intr = !cast<Intrinsic>("int_riscv_ime_vmadot" # Suffix);
     def "PseudoSMT_VMADOT" # !toupper(Suffix) # "_M1" :
         SMTDotPseudo<Real, 1>;
@@ -254,7 +254,7 @@ let Predicates = [HasVendorXSMTVDotII, IsRV64] in {
                   (XLenVT 3), (XLenVT -1), (XLenVT 5))>;
   }
 
-  def PseudoSMT_VFWMADOT_M1 : SMTDotPseudo<VFWMADOT, 0>;
+  def PseudoSMT_VFWMADOT_M1 : SMTDotPseudo<SMT_VFWMADOT, 0>;
   def : Pat<(nxv4f32 (int_riscv_ime_vfmadot
                        nxv4f32:$vd, nxv4f16:$vs1, nxv4f16:$vs2)),
             (PseudoSMT_VFWMADOT_M1 VRM2:$vd, VR:$vs1, VR:$vs2,

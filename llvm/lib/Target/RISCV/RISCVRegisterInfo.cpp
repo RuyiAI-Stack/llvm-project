@@ -175,6 +175,29 @@ BitVector RISCVRegisterInfo::getReservedRegs(const MachineFunction &MF) const {
     markSuperRegs(Reserved, RISCV::X0_H + I);
   }
 
+  // RISCVXAMEState expands matrix/accumulator copies after register
+  // allocation and uses these caller-saved GPRs as fixed address, descriptor,
+  // and CSR-state scratch registers. Reserve them for the whole function so
+  // values live across a cross-file COPY cannot be silently clobbered.
+  if (Subtarget.hasVendorXAME()) {
+    markSuperRegs(Reserved, RISCV::X5_H);
+    markSuperRegs(Reserved, RISCV::X6_H);
+    markSuperRegs(Reserved, RISCV::X7_H);
+    if (Subtarget.hasXAMEGem5()) {
+      for (MCPhysReg Reg = RISCV::ZTTA4; Reg <= RISCV::ZTTA7; ++Reg)
+        markSuperRegs(Reserved, Reg);
+    } else {
+      for (MCPhysReg Reg = RISCV::ZTTM16; Reg <= RISCV::ZTTM31; ++Reg)
+        markSuperRegs(Reserved, Reg);
+    }
+  }
+
+  // ZTT state and descriptor registers are architectural state, not
+  // allocatable registers.  They appear as implicit operands on XAME
+  // instructions and must be treated as reserved physical registers.
+  for (MCPhysReg Reg : RISCV::ZTTDescriptorsRegClass)
+    markSuperRegs(Reserved, Reg);
+
   // Use markSuperRegs to ensure any register aliases are also reserved
   markSuperRegs(Reserved, RISCV::X0_H); // x0
   markSuperRegs(Reserved, RISCV::X2_H); // sp

@@ -119,6 +119,9 @@ class RISCVAsmParser : public MCTargetAsmParser {
                                uint64_t &ErrorInfo,
                                bool MatchingInlineAsm) override;
 
+  unsigned validateTargetOperandClass(const MCParsedAsmOperand &Op,
+                                      unsigned Kind) override;
+
   MCRegister matchRegisterNameHelper(StringRef Name) const;
   bool parseRegister(MCRegister &Reg, SMLoc &StartLoc, SMLoc &EndLoc) override;
   ParseStatus tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
@@ -1375,6 +1378,35 @@ public:
 void RISCVOperand::addGPRPairOperands(MCInst &Inst, unsigned N) const {
   assert(N == 1 && "Invalid number of operands!");
   Inst.addOperand(MCOperand::createReg(convertToGPRPair(getReg())));
+}
+
+// The XAME matrix and accumulator spellings overlap with the XAIF mask
+// registers and BOSC AME accumulators, respectively.
+static MCRegister getXAMERegForClass(MCRegister Reg, int RegClassID) {
+  switch (RegClassID) {
+  case RISCV::ZTTMRRegClassID:
+  case RISCV::ZTTMAnyRegClassID:
+    if (Reg >= RISCV::M0 && Reg <= RISCV::M7)
+      return RISCV::ZTTM0 + (Reg - RISCV::M0);
+    break;
+  case RISCV::ZTTARRegClassID:
+  case RISCV::ZTTAAnyRegClassID:
+    if (Reg >= RISCV::ACC0 && Reg <= RISCV::ACC7)
+      return RISCV::ZTTA0 + (Reg - RISCV::ACC0);
+    break;
+  }
+  return MCRegister();
+}
+
+unsigned
+RISCVAsmParser::validateTargetOperandClass(const MCParsedAsmOperand &Op,
+                                           unsigned Kind) {
+  if (!Op.isReg())
+    return Match_InvalidOperand;
+  const auto *RC = getRegClassFromMatchKind(static_cast<MatchClassKind>(Kind));
+  if (RC && getXAMERegForClass(Op.getReg(), RC->getID()))
+    return Match_Success;
+  return Match_InvalidOperand;
 }
 
 bool RISCVAsmParser::generateImmOutOfRangeError(
@@ -4111,6 +4143,29 @@ static bool isZvvfmmScaleOpcode(unsigned Opcode) {
 bool RISCVAsmParser::validateInstruction(MCInst &Inst,
                                          OperandVector &Operands) {
   unsigned Opcode = Inst.getOpcode();
+
+  // The XAME profile fixes the architectural register-file shape.  Keep
+  // this check here as well as in the register decoder so hand-written
+  // assembly cannot name registers that the selected implementation does not
+  // provide.
+  bool XAMEGem5 = STI->hasFeature(RISCV::FeatureXAMEGem5);
+  unsigned HwMode = STI->getHwMode(MCSubtargetInfo::HwMode_RegInfo);
+  const MCInstrDesc &Desc = MII.get(Opcode);
+  for (auto [I, Op] : enumerate(Inst)) {
+    if (!Op.isReg())
+      continue;
+    // Resolve overlapping names only after the matcher has chosen an opcode.
+    if (I < Desc.getNumOperands()) {
+      int RegClassID = MII.getOpRegClassID(Desc.operands()[I], HwMode);
+      if (MCRegister Reg = getXAMERegForClass(Op.getReg(), RegClassID))
+        Op.setReg(Reg);
+    }
+    MCRegister Reg = Op.getReg();
+    if ((!XAMEGem5 && Reg >= RISCV::ZTTM16 && Reg <= RISCV::ZTTM31) ||
+        (XAMEGem5 && Reg >= RISCV::ZTTA4 && Reg <= RISCV::ZTTA7))
+      return Error(Operands.front()->getStartLoc(),
+                   "invalid operand for selected XAME profile");
+  }
 
   if (Opcode == RISCV::PseudoVMSGEU_VX_M_T ||
       Opcode == RISCV::PseudoVMSGE_VX_M_T) {
