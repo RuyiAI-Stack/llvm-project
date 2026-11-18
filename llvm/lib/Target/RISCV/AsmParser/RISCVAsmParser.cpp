@@ -242,6 +242,7 @@ class RISCVAsmParser : public MCTargetAsmParser {
   }
 
   ParseStatus parseRegReg(OperandVector &Operands);
+  ParseStatus parseXSAIZamesMCFGSel(OperandVector &Operands);
   ParseStatus parseXSfmmVType(OperandVector &Operands);
   ParseStatus parseZcmpStackAdj(OperandVector &Operands,
                                 bool ExpectNegative = false);
@@ -750,6 +751,8 @@ public:
     bool IsConstantImm = evaluateConstantExpr(getExpr(), Imm);
     return IsConstantImm && isUInt<N>(Imm);
   }
+
+  bool isXSAIZamesMCFGSel() const { return isUImm<3>(); }
 
   template <unsigned N, unsigned S> bool isUImmShifted() const {
     int64_t Imm;
@@ -1380,9 +1383,9 @@ void RISCVOperand::addGPRPairOperands(MCInst &Inst, unsigned N) const {
   Inst.addOperand(MCOperand::createReg(convertToGPRPair(getReg())));
 }
 
-// The XAME matrix and accumulator spellings overlap with the XAIF mask
-// registers and BOSC AME accumulators, respectively.
-static MCRegister getXAMERegForClass(MCRegister Reg, int RegClassID) {
+// XAME shares register names with XAIF and BOSC AME. ZAMES also shares
+// names with BOSC AME, but uses distinct registers and accumulator encodings.
+static MCRegister getMatrixRegForClass(MCRegister Reg, int RegClassID) {
   switch (RegClassID) {
   case RISCV::ZTTMRRegClassID:
   case RISCV::ZTTMAnyRegClassID:
@@ -1395,6 +1398,14 @@ static MCRegister getXAMERegForClass(MCRegister Reg, int RegClassID) {
       return RISCV::ZTTA0 + (Reg - RISCV::ACC0);
     break;
   }
+  if ((RegClassID == RISCV::XSAI_ZAMES_TileRegRegClassID ||
+       RegClassID == RISCV::XSAI_ZAMES_TileOrAccRegRegClassID) &&
+      Reg >= RISCV::TR0 && Reg <= RISCV::TR3)
+    return RISCV::XSAI_ZAMES_TR0 + (Reg - RISCV::TR0);
+  if ((RegClassID == RISCV::XSAI_ZAMES_AccRegRegClassID ||
+       RegClassID == RISCV::XSAI_ZAMES_TileOrAccRegRegClassID) &&
+      Reg >= RISCV::ACC0 && Reg <= RISCV::ACC3)
+    return RISCV::XSAI_ZAMES_ACC0 + (Reg - RISCV::ACC0);
   return MCRegister();
 }
 
@@ -1404,7 +1415,7 @@ RISCVAsmParser::validateTargetOperandClass(const MCParsedAsmOperand &Op,
   if (!Op.isReg())
     return Match_InvalidOperand;
   const auto *RC = getRegClassFromMatchKind(static_cast<MatchClassKind>(Kind));
-  if (RC && getXAMERegForClass(Op.getReg(), RC->getID()))
+  if (RC && getMatrixRegForClass(Op.getReg(), RC->getID()))
     return Match_Success;
   return Match_InvalidOperand;
 }
@@ -1822,6 +1833,12 @@ MCRegister RISCVAsmParser::matchRegisterNameHelper(StringRef Name) const {
   static_assert(RISCV::F0_D < RISCV::F0_H, "FPR matching must be updated");
   static_assert(RISCV::F0_D < RISCV::F0_F, "FPR matching must be updated");
   static_assert(RISCV::F0_D < RISCV::F0_Q, "FPR matching must be updated");
+  // Shared matrix names initially resolve to BOSC AME. The selected
+  // instruction's operand classes determine whether to use ZAMES registers.
+  static_assert(RISCV::TR0 < RISCV::XSAI_ZAMES_TR0,
+                "Matrix register matching must be updated");
+  static_assert(RISCV::ACC0 < RISCV::XSAI_ZAMES_ACC0,
+                "Matrix register matching must be updated");
   if (!Reg)
     Reg = MatchRegisterAltName(Name);
   if (isRVE() && Reg >= RISCV::X16 && Reg <= RISCV::X31)
@@ -2506,6 +2523,27 @@ bool RISCVAsmParser::generateVTypeError(SMLoc ErrorLoc) {
   return Error(ErrorLoc,
                "operand must be "
                "e[8|8alt|16|16alt|32|64],m[1|2|4|8|f2|f4|f8],[ta|tu],[ma|mu]");
+}
+
+ParseStatus RISCVAsmParser::parseXSAIZamesMCFGSel(OperandVector &Operands) {
+  const AsmToken &Tok = getLexer().getTok();
+  if (!Tok.is(AsmToken::Identifier))
+    return ParseStatus::NoMatch;
+
+  StringRef Name = Tok.getIdentifier();
+  if (!Name.consume_front("mcfg"))
+    return ParseStatus::NoMatch;
+
+  unsigned Cfg = 0;
+  if (Name.consumeInteger(10, Cfg) || !Name.empty() || Cfg > 7)
+    return ParseStatus::NoMatch;
+
+  SMLoc S = getLoc();
+  SMLoc E = Tok.getEndLoc();
+  Operands.push_back(RISCVOperand::createExpr(
+      MCConstantExpr::create(Cfg, getContext()), S, E, isRV64()));
+  Lex();
+  return ParseStatus::Success;
 }
 
 ParseStatus RISCVAsmParser::parseXSfmmVType(OperandVector &Operands) {
@@ -4157,7 +4195,7 @@ bool RISCVAsmParser::validateInstruction(MCInst &Inst,
     // Resolve overlapping names only after the matcher has chosen an opcode.
     if (I < Desc.getNumOperands()) {
       int RegClassID = MII.getOpRegClassID(Desc.operands()[I], HwMode);
-      if (MCRegister Reg = getXAMERegForClass(Op.getReg(), RegClassID))
+      if (MCRegister Reg = getMatrixRegForClass(Op.getReg(), RegClassID))
         Op.setReg(Reg);
     }
     MCRegister Reg = Op.getReg();
