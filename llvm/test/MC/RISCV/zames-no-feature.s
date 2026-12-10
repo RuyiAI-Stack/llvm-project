@@ -60,3 +60,19 @@ msa.whole tr0, (a2)
 msb.whole tr1, (a2)
 # CHECK: error: instruction requires the following: 'ZAMES'
 msc.whole acc0, (a2)
+# CHECK: error: instruction requires the following: 'ZAMES'
+mlascale tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+mlbscale tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+mlascalet tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+mlbscalet tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+msascale tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+msbscale tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+msascalet tr0, (a0), a1
+# CHECK: error: instruction requires the following: 'ZAMES'
+msbscalet tr0, (a0), a1

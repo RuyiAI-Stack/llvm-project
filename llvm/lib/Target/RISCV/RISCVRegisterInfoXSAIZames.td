@@ -68,7 +68,8 @@ defvar xsai_mf32_t = riscv_xsai_zames_tile_f32;
 // Tile Register class (tr0-tr3)
 // Note: Size is set to 256 as a placeholder; actual size depends on MLEN
 def XSAI_ZAMES_TileReg
-    : RegisterClass<"RISCV", [xsai_mi8_t, xsai_mf8e4_t, xsai_mf8e5_t, xsai_mf16_t, xsai_mbf16_t], 256,
+    : RegisterClass<"RISCV", [xsai_mi8_t, xsai_mf8e4_t, riscv_xsai_zames_tile_nvfp4, riscv_xsai_zames_tile_mxfp4, riscv_xsai_zames_tile_mxint4, riscv_xsai_zames_tile_mxfp8e5m2, riscv_xsai_zames_tile_mxfp8e4m3,
+                              xsai_mf8e5_t, xsai_mf16_t, xsai_mbf16_t], 256,
                     (add XSAI_ZAMES_TR0, XSAI_ZAMES_TR1, XSAI_ZAMES_TR2, XSAI_ZAMES_TR3)> {
   let Size = 256;  // Placeholder: actual MLEN is hardware-defined
 }
@@ -86,7 +87,8 @@ def XSAI_ZAMES_AccReg
 // XSAI_ZAMES_TileReg or XSAI_ZAMES_AccReg according to their MVT; this class never
 // participates in register allocation.
 def XSAI_ZAMES_TileOrAccReg : RegisterClass<"RISCV",
-                                      [xsai_mi8_t, xsai_mf8e4_t, xsai_mf8e5_t, xsai_mi32_t, xsai_mf16_t,
+                                      [xsai_mi8_t, xsai_mf8e4_t, riscv_xsai_zames_tile_nvfp4, riscv_xsai_zames_tile_mxfp4, riscv_xsai_zames_tile_mxint4, riscv_xsai_zames_tile_mxfp8e5m2, riscv_xsai_zames_tile_mxfp8e4m3,
+                                       xsai_mf8e5_t, xsai_mi32_t, xsai_mf16_t,
                                        xsai_mbf16_t, xsai_mf32_t], 1024,
                                       (add XSAI_ZAMES_TileReg, XSAI_ZAMES_AccReg)> {
   let Size = 1024;  // Placeholder, matches XSAI_ZAMES_AccReg
