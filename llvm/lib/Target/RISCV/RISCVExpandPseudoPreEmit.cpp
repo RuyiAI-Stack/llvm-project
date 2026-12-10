@@ -195,36 +195,52 @@ bool RISCVExpandPseudoPreEmitImpl::expandMI(
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_I8:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_I8:
   case RISCV::PSEUDO_XSAI_ZAMES_MSCT_C_I32:
+  case RISCV::PseudoScaledMLASCALE:
+  case RISCV::PseudoScaledMLBSCALE:
+  case RISCV::PseudoScaledMLASCALET:
+  case RISCV::PseudoScaledMLBSCALET:
+  case RISCV::PseudoScaledMSASCALE:
+  case RISCV::PseudoScaledMSBSCALE:
+  case RISCV::PseudoScaledMSASCALET:
+  case RISCV::PseudoScaledMSBSCALET:
+  case RISCV::PseudoScaledMLA:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_BF16:
+  case RISCV::PseudoScaledMLAT:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_BF16:
+  case RISCV::PseudoScaledMLB:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_BF16:
+  case RISCV::PseudoScaledMLBT:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_BF16:
   case RISCV::PSEUDO_XSAI_ZAMES_MLC_C_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MLCT_C_F32:
+  case RISCV::PseudoScaledMSA:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_BF16:
+  case RISCV::PseudoScaledMSAT:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_BF16:
+  case RISCV::PseudoScaledMSB:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_BF16:
+  case RISCV::PseudoScaledMSBT:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_F16:
@@ -232,12 +248,14 @@ bool RISCVExpandPseudoPreEmitImpl::expandMI(
   case RISCV::PSEUDO_XSAI_ZAMES_MSC_C_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MSCT_C_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_I8:
+  case RISCV::PseudoScaledMZERO:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_F16:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_BF16:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_C_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_I8_F32:
+  case RISCV::PseudoScaledMMACC:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_FP8E4_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_FP8E5_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_F16_F32:
@@ -383,7 +401,60 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
   switch (Opc) {
   default:
     llvm_unreachable("Unexpected ZAMES pseudo opcode");
+  case RISCV::PseudoScaledMLASCALE:
+  case RISCV::PseudoScaledMLBSCALE:
+  case RISCV::PseudoScaledMLASCALET:
+  case RISCV::PseudoScaledMLBSCALET:
+  case RISCV::PseudoScaledMSASCALE:
+  case RISCV::PseudoScaledMSBSCALE:
+  case RISCV::PseudoScaledMSASCALET:
+  case RISCV::PseudoScaledMSBSCALET: {
+    const bool IsLoad = MI.mayLoad();
+    const unsigned Addr = IsLoad ? 2 : 1;
+    Register Config = MI.getOperand(Addr + 2).getReg();
+    if (Config != RISCV::X0)
+      emitXSAIZamesConfig(TII, MBB, MBBI, DL, MI.getOperand(0).getReg(),
+                          Config);
+    unsigned Real;
+    switch (Opc) {
+    case RISCV::PseudoScaledMLASCALE:
+      Real = RISCV::XSAI_ZAMES_MLASCALE;
+      break;
+    case RISCV::PseudoScaledMLBSCALE:
+      Real = RISCV::XSAI_ZAMES_MLBSCALE;
+      break;
+    case RISCV::PseudoScaledMLASCALET:
+      Real = RISCV::XSAI_ZAMES_MLASCALET;
+      break;
+    case RISCV::PseudoScaledMLBSCALET:
+      Real = RISCV::XSAI_ZAMES_MLBSCALET;
+      break;
+    case RISCV::PseudoScaledMSASCALE:
+      Real = RISCV::XSAI_ZAMES_MSASCALE;
+      break;
+    case RISCV::PseudoScaledMSBSCALE:
+      Real = RISCV::XSAI_ZAMES_MSBSCALE;
+      break;
+    case RISCV::PseudoScaledMSASCALET:
+      Real = RISCV::XSAI_ZAMES_MSASCALET;
+      break;
+    case RISCV::PseudoScaledMSBSCALET:
+      Real = RISCV::XSAI_ZAMES_MSBSCALET;
+      break;
+    default:
+      llvm_unreachable("unexpected scale operation");
+    }
+    auto MIB = BuildMI(MBB, MBBI, DL, TII->get(Real))
+                   .add(MI.getOperand(0))
+                   .add(MI.getOperand(Addr))
+                   .add(MI.getOperand(Addr + 1))
+                   .cloneMemRefs(MI);
+    if (IsLoad)
+      MIB.addReg(MI.getOperand(1).getReg(), RegState::Implicit);
+    break;
+  }
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_I8:
+  case RISCV::PseudoScaledMLA:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLA_A_F16:
@@ -398,6 +469,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_I8:
+  case RISCV::PseudoScaledMLB:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLB_B_F16:
@@ -412,6 +484,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_I8:
+  case RISCV::PseudoScaledMLBT:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLBT_B_F16:
@@ -426,6 +499,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_I8:
+  case RISCV::PseudoScaledMLAT:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MLAT_A_F16:
@@ -463,6 +537,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_C_I32:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_I8:
+  case RISCV::PseudoScaledMZERO:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MZERO_T_F16:
@@ -476,6 +551,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_I8_I32:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_I8_F32:
+  case RISCV::PseudoScaledMMACC:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_FP8E4_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_FP8E5_F32:
   case RISCV::PSEUDO_XSAI_ZAMES_MMACC_F16_F32:
@@ -505,6 +581,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_I8:
+  case RISCV::PseudoScaledMSA:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSA_A_F16:
@@ -519,6 +596,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_I8:
+  case RISCV::PseudoScaledMSAT:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSAT_A_F16:
@@ -533,6 +611,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_I8:
+  case RISCV::PseudoScaledMSB:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSB_B_F16:
@@ -547,6 +626,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     break;
   }
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_I8:
+  case RISCV::PseudoScaledMSBT:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_FP8E4:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_FP8E5:
   case RISCV::PSEUDO_XSAI_ZAMES_MSBT_B_F16:

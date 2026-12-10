@@ -364,12 +364,12 @@ class PatXSAI_ZAMES_Store<SDPatternOperator OpNode, Instruction Inst,
 class PatXSAI_ZAMES_WholeLoad<SDPatternOperator OpNode, Instruction Inst,
                         ValueType RetTy>
     : Pat<(RetTy (OpNode GPRMemZeroOffset:$rs1)),
-          (Inst GPRMemZeroOffset:$rs1)>;
+          (Inst GPRMemZeroOffset:$rs1, (XLenVT X0))>;
 
 class PatXSAI_ZAMES_WholeStore<SDPatternOperator OpNode, Instruction Inst,
                          RegisterClass Reg, ValueType RegTy>
     : Pat<(OpNode (RegTy Reg:$md), GPRMemZeroOffset:$rs1),
-          (Inst (RegTy Reg:$md), GPRMemZeroOffset:$rs1)>;
+          (Inst (RegTy Reg:$md), GPRMemZeroOffset:$rs1, (XLenVT X0))>;
 
 let Predicates = [HasStdExtZames, IsRV64] in {
   def : Pat<(int_riscv_xsai_zames_msettilemi xsai_zames_tuimm10:$imm),
@@ -403,15 +403,15 @@ let Predicates = [HasStdExtZames, IsRV64] in {
   def : PatXSAI_ZAMES_Load<int_riscv_xsai_zames_mlc, PSEUDO_XSAI_ZAMES_MLC_C_I32_PRE, xsai_mi32_t>;
   def : PatXSAI_ZAMES_Load<int_riscv_xsai_zames_mlct, PSEUDO_XSAI_ZAMES_MLCT_C_I32_PRE, xsai_mi32_t>;
 
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC_WHOLE, xsai_mi32_t>;
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA, xsai_mi8_t>;
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB, xsai_mi8_t>;
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC, xsai_mi32_t>;
 
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC,
                            XSAI_ZAMES_AccReg, xsai_mi32_t>;
 
   def : Pat<(xsai_mi32_t (int_riscv_xsai_zames_mmacc (xsai_mi8_t XSAI_ZAMES_TileReg:$rs1),
@@ -492,40 +492,40 @@ let Predicates = [HasStdExtZames, IsRV64] in {
   def : PatXSAI_ZAMES_Store<int_riscv_xsai_zames_msct, PSEUDO_XSAI_ZAMES_MSCT_C_F32_PRE,
                       XSAI_ZAMES_AccReg, xsai_mf32_t>;
 
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC_WHOLE, xsai_mf32_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC, xsai_mf32_t>;
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC,
                            XSAI_ZAMES_AccReg, xsai_mf32_t>;
 
   def : Pat<(xsai_mi8_t (int_riscv_xsai_zames_mzero)), (PSEUDO_XSAI_ZAMES_MZERO_T_I8_PRE)>;
@@ -592,4 +592,69 @@ let Predicates = [HasStdExtZmasync, IsRV64] in {
                                          (XLenVT GPR:$rs1)),
             (XSAI_ZMASYNC_MACQUIRE (xsai_msync_t XSAI_ZMASYNC_SyncR:$sync), (XLenVT GPR:$rs1))>;
   def : Pat<(int_riscv_xsai_zmasync_mfence), (XSAI_ZMASYNC_MFENCE)>;
+}
+
+// Typed scaled operations materialize the table-0 payload in a GPR before RA.
+// The late expansion uses the allocated matrix register to select its mcfg.
+let Predicates = [HasStdExtZames, IsRV64], isCodeGenOnly = 1 in {
+  let hasSideEffects = 0, mayLoad = 1, mayStore = 0 in
+  foreach op = ["MLA", "MLAT", "MLB", "MLBT"] in
+    def PseudoScaled # op : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
+  let hasSideEffects = 0, mayLoad = 0, mayStore = 1 in
+  foreach op = ["MSA", "MSAT", "MSB", "MSBT", "MSASCALE", "MSBSCALE",
+                "MSASCALET", "MSBSCALET"] in
+    def PseudoScaled # op : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
+  foreach op = ["MLASCALE", "MLBSCALE", "MLASCALET", "MLBSCALET"] in {
+    let Constraints = "$md = $tile", mayLoad = 1, mayStore = 0, hasSideEffects = 0 in
+    def PseudoScaled # op : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
+        (ins XSAI_ZAMES_TileReg:$tile, GPRMemZeroOffset:$addr, GPR:$stride, GPR:$cfg), []> {
+      let Size = 8;
+    }
+  }
+  let hasSideEffects = 0, mayLoad = 0, mayStore = 0 in {
+    def PseudoScaledMZERO : XSAI_ZAMES_MZeroPseudoCFG<XSAI_ZAMES_TileReg>;
+    def PseudoScaledMMACC : XSAI_ZAMES_MMAccPseudoCFG;
+  }
+}
+
+multiclass XSAIScaledTilePatterns<ValueType ty, int cfg> {
+  foreach op = ["mla", "mlat", "mlb", "mlbt"] in
+    def : Pat<(ty (!cast<Intrinsic>("int_riscv_xsai_zames_" # op)
+                   GPRMemZeroOffset:$addr, GPR:$stride)),
+              (!cast<Instruction>("PseudoScaled" # !toupper(op))
+                   GPRMemZeroOffset:$addr, GPR:$stride, (ADDI (XLenVT X0), cfg))>;
+  foreach op = ["msa", "msat", "msb", "msbt", "msascale", "msbscale",
+                "msascalet", "msbscalet"] in
+    def : Pat<(!cast<Intrinsic>("int_riscv_xsai_zames_" # op)
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride),
+              (!cast<Instruction>("PseudoScaled" # !toupper(op))
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride, (ADDI (XLenVT X0), cfg))>;
+  foreach op = ["mlascale", "mlbscale", "mlascalet", "mlbscalet"] in
+    def : Pat<(ty (!cast<Intrinsic>("int_riscv_xsai_zames_" # op)
+                   (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride)),
+              (!cast<Instruction>("PseudoScaled" # !toupper(op))
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride, (ADDI (XLenVT X0), cfg))>;
+  foreach op = ["mlascale", "mlbscale"] in
+    def : Pat<(ty (!cast<Intrinsic>("int_riscv_xsai_zames_" # op # "_whole")
+                   (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr)),
+              (!cast<Instruction>("PseudoScaled" # !toupper(op))
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, (XLenVT X0), (XLenVT X0))>;
+  foreach op = ["mla", "mlb"] in
+    def : PatXSAI_ZAMES_WholeLoad<!cast<Intrinsic>("int_riscv_xsai_zames_" # op # "_whole"),
+                                 !cast<Instruction>("XSAI_ZAMES_" # !toupper(op)), ty>;
+  foreach op = ["msa", "msb", "msascale", "msbscale"] in
+    def : PatXSAI_ZAMES_WholeStore<!cast<Intrinsic>("int_riscv_xsai_zames_" # op # "_whole"),
+                                  !cast<Instruction>("XSAI_ZAMES_" # !toupper(op)), XSAI_ZAMES_TileReg, ty>;
+  def : Pat<(ty (int_riscv_xsai_zames_mzero)), (PseudoScaledMZERO (ADDI (XLenVT X0), cfg))>;
+  def : Pat<(xsai_mf32_t (int_riscv_xsai_zames_mmacc (ty XSAI_ZAMES_TileReg:$a),
+                         (ty XSAI_ZAMES_TileReg:$b), (xsai_mf32_t XSAI_ZAMES_AccReg:$c))),
+            (PseudoScaledMMACC (xsai_mf32_t XSAI_ZAMES_AccReg:$c), (ty XSAI_ZAMES_TileReg:$b),
+                              (ty XSAI_ZAMES_TileReg:$a), (ADDI (XLenVT X0), 12), (ADDI (XLenVT X0), cfg), (ADDI (XLenVT X0), cfg))>;
+}
+let Predicates = [HasStdExtZames, IsRV64] in {
+  defm : XSAIScaledTilePatterns<riscv_xsai_zames_tile_nvfp4, 5>;
+  defm : XSAIScaledTilePatterns<riscv_xsai_zames_tile_mxfp4, 6>;
+  defm : XSAIScaledTilePatterns<riscv_xsai_zames_tile_mxint4, 13>;
+  defm : XSAIScaledTilePatterns<riscv_xsai_zames_tile_mxfp8e5m2, 14>;
+  defm : XSAIScaledTilePatterns<riscv_xsai_zames_tile_mxfp8e4m3, 15>;
 }

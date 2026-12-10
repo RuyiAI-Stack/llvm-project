@@ -78,26 +78,26 @@ define void @zames_mem_c_i32(ptr %src, ptr %dst, i64 %s) {
 
 define void @zames_mem_whole(ptr %src, ptr %dst) {
 ; ISEL-LABEL: name: zames_mem_whole
-; ISEL: XSAI_ZAMES_MLA_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; ISEL: XSAI_ZAMES_MLB_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; ISEL: XSAI_ZAMES_MLC_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; ISEL: XSAI_ZAMES_MSA_WHOLE {{.*}}:: (store unknown-size into %ir.dst
-; ISEL: XSAI_ZAMES_MSB_WHOLE {{.*}}:: (store unknown-size into %ir.dst
-; ISEL: XSAI_ZAMES_MSC_WHOLE {{.*}}:: (store unknown-size into %ir.dst
+; ISEL: XSAI_ZAMES_MLA {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; ISEL: XSAI_ZAMES_MLB {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; ISEL: XSAI_ZAMES_MLC {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; ISEL: XSAI_ZAMES_MSA {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
+; ISEL: XSAI_ZAMES_MSB {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
+; ISEL: XSAI_ZAMES_MSC {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
 ; PRERA-LABEL: name: zames_mem_whole
-; PRERA: XSAI_ZAMES_MLA_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; PRERA: XSAI_ZAMES_MLB_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; PRERA: XSAI_ZAMES_MLC_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; PRERA: XSAI_ZAMES_MSA_WHOLE {{.*}}:: (store unknown-size into %ir.dst
-; PRERA: XSAI_ZAMES_MSB_WHOLE {{.*}}:: (store unknown-size into %ir.dst
-; PRERA: XSAI_ZAMES_MSC_WHOLE {{.*}}:: (store unknown-size into %ir.dst
+; PRERA: XSAI_ZAMES_MLA {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; PRERA: XSAI_ZAMES_MLB {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; PRERA: XSAI_ZAMES_MLC {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; PRERA: XSAI_ZAMES_MSA {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
+; PRERA: XSAI_ZAMES_MSB {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
+; PRERA: XSAI_ZAMES_MSC {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
 ; POSTRA-LABEL: name: zames_mem_whole
-; POSTRA: XSAI_ZAMES_MLA_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; POSTRA: XSAI_ZAMES_MLB_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; POSTRA: XSAI_ZAMES_MLC_WHOLE {{.*}}:: (load unknown-size from %ir.src
-; POSTRA: XSAI_ZAMES_MSA_WHOLE {{.*}}:: (store unknown-size into %ir.dst
-; POSTRA: XSAI_ZAMES_MSB_WHOLE {{.*}}:: (store unknown-size into %ir.dst
-; POSTRA: XSAI_ZAMES_MSC_WHOLE {{.*}}:: (store unknown-size into %ir.dst
+; POSTRA: XSAI_ZAMES_MLA {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; POSTRA: XSAI_ZAMES_MLB {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; POSTRA: XSAI_ZAMES_MLC {{.*}}$x0 {{.*}}:: (load unknown-size from %ir.src
+; POSTRA: XSAI_ZAMES_MSA {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
+; POSTRA: XSAI_ZAMES_MSB {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
+; POSTRA: XSAI_ZAMES_MSC {{.*}}$x0 {{.*}}:: (store unknown-size into %ir.dst
   %a = call target("riscv.xsai.zames.tile.int8") @llvm.riscv.xsai.zames.mla.whole.triscv.xsai.zames.tile.int8t(ptr %src)
   %b = call target("riscv.xsai.zames.tile.int8") @llvm.riscv.xsai.zames.mlb.whole.triscv.xsai.zames.tile.int8t(ptr %src)
   %c = call target("riscv.xsai.zames.tile.int32") @llvm.riscv.xsai.zames.mlc.whole.triscv.xsai.zames.tile.int32t(ptr %src)
