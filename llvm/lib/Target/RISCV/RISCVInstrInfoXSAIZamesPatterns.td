@@ -14,8 +14,8 @@
 //   -> PSEUDO_XSAI_ZAMES_* with cfg operands -> RA -> (post-RA: emit msetcfg by
 //   final TR/ACC encoding) -> real ZAMES instruction.
 //
-// msettile*, msetcfg/mgetcfg, minit, *.whole and the four ZMASYNC
-// instructions are selected directly to real instructions.
+// Non-transposed tile accesses reserve rs2 = x0 for whole-register transfers.
+// Keep even a constant zero stride in a nonzero GPR through register allocation.
 //
 // mmacc operand reorder: LLVM IR operands are A, B, C (the intrinsic
 // overload suffix lists the C, A, B *type* sequence, not the operand order);
@@ -35,12 +35,12 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 1,
     mayStore = 0, isCodeGenOnly = 1 in {
   def PSEUDO_XSAI_ZAMES_MLA_A_I8_PRE
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLB_B_I8_PRE
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLBT_B_I8_PRE
@@ -55,7 +55,7 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 1,
   }
   def PSEUDO_XSAI_ZAMES_MLC_C_I32_PRE
       : Pseudo<(outs XSAI_ZAMES_AccReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLCT_C_I32_PRE
@@ -66,12 +66,12 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 1,
 
   def PSEUDO_XSAI_ZAMES_MLA_A_I8
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLB_B_I8
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLBT_B_I8
@@ -86,7 +86,7 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 1,
   }
   def PSEUDO_XSAI_ZAMES_MLC_C_I32
       : Pseudo<(outs XSAI_ZAMES_AccReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLCT_C_I32
@@ -125,12 +125,12 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 0,
     mayStore = 1, isCodeGenOnly = 1 in {
   def PSEUDO_XSAI_ZAMES_MSC_C_I32_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSA_A_I8_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSAT_A_I8_PRE
@@ -140,7 +140,7 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 0,
   }
   def PSEUDO_XSAI_ZAMES_MSB_B_I8_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSBT_B_I8_PRE
@@ -156,13 +156,13 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 0,
 
   def PSEUDO_XSAI_ZAMES_MSC_C_I32
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MSA_A_I8
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
@@ -174,7 +174,7 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 0,
   }
   def PSEUDO_XSAI_ZAMES_MSB_B_I8
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
@@ -198,22 +198,22 @@ class PatXSAI_ZAMES_SetTileReg<SDPatternOperator OpNode, Instruction Inst>
 // Shared shells for the typed ZAMES pseudo instructions. Concrete defs carry
 // the PSEUDO_XSAI_ZAMES_<OP>_<ROLE>_<TYPE> names so every instance stays
 // reachable from the pre-RA and late C++ expansion switches.
-class XSAI_ZAMES_LdPseudoPRE<RegisterClass RC>
-    : Pseudo<(outs RC:$md), (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+class XSAI_ZAMES_LdPseudoPRE<RegisterClass RC, RegisterClass Stride = GPR>
+    : Pseudo<(outs RC:$md), (ins GPRMemZeroOffset:$rs1, Stride:$rs2), []> {
   let Size = 12;
 }
-class XSAI_ZAMES_LdPseudoCFG<RegisterClass RC>
+class XSAI_ZAMES_LdPseudoCFG<RegisterClass RC, RegisterClass Stride = GPR>
     : Pseudo<(outs RC:$md),
-             (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+             (ins GPRMemZeroOffset:$rs1, Stride:$rs2, GPR:$cfg), []> {
   let Size = 8;
 }
-class XSAI_ZAMES_StPseudoPRE<RegisterClass RC>
-    : Pseudo<(outs), (ins RC:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+class XSAI_ZAMES_StPseudoPRE<RegisterClass RC, RegisterClass Stride = GPR>
+    : Pseudo<(outs), (ins RC:$md, GPRMemZeroOffset:$rs1, Stride:$rs2), []> {
   let Size = 12;
 }
-class XSAI_ZAMES_StPseudoCFG<RegisterClass RC>
+class XSAI_ZAMES_StPseudoCFG<RegisterClass RC, RegisterClass Stride = GPR>
     : Pseudo<(outs),
-             (ins RC:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+             (ins RC:$md, GPRMemZeroOffset:$rs1, Stride:$rs2, GPR:$cfg), []> {
   let Size = 8;
 }
 class XSAI_ZAMES_MZeroPseudoPRE<RegisterClass RC>
@@ -242,14 +242,14 @@ class XSAI_ZAMES_MMAccPseudoCFG
 // C accumulators use fp32.
 let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 1, mayStore = 0,
     isCodeGenOnly = 1 in {
-  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E4_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E4 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E5_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E5 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_F16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_F16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_BF16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLA_A_BF16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E4_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E4 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E5_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_FP8E5 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_F16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_F16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_BF16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLA_A_BF16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
   def PSEUDO_XSAI_ZAMES_MLAT_A_FP8E4_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLAT_A_FP8E4 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLAT_A_FP8E5_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
@@ -258,14 +258,14 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 1, mayS
   def PSEUDO_XSAI_ZAMES_MLAT_A_F16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLAT_A_BF16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLAT_A_BF16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E4_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E4 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E5_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E5 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_F16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_F16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_BF16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLB_B_BF16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E4_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E4 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E5_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_FP8E5 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_F16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_F16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_BF16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLB_B_BF16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
   def PSEUDO_XSAI_ZAMES_MLBT_B_FP8E4_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLBT_B_FP8E4 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLBT_B_FP8E5_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
@@ -274,22 +274,22 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 1, mayS
   def PSEUDO_XSAI_ZAMES_MLBT_B_F16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLBT_B_BF16_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MLBT_B_BF16 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MLC_C_F32_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_AccReg>;
-  def PSEUDO_XSAI_ZAMES_MLC_C_F32 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_AccReg>;
+  def PSEUDO_XSAI_ZAMES_MLC_C_F32_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_AccReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MLC_C_F32 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_AccReg, GPRNoX0>;
   def PSEUDO_XSAI_ZAMES_MLCT_C_F32_PRE : XSAI_ZAMES_LdPseudoPRE<XSAI_ZAMES_AccReg>;
   def PSEUDO_XSAI_ZAMES_MLCT_C_F32 : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_AccReg>;
 }
 
 let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 0, mayStore = 1,
     isCodeGenOnly = 1 in {
-  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E4_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E4 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E5_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E5 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_F16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_F16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_BF16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSA_A_BF16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E4_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E4 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E5_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_FP8E5 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_F16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_F16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_BF16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSA_A_BF16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
   def PSEUDO_XSAI_ZAMES_MSAT_A_FP8E4_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSAT_A_FP8E4 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSAT_A_FP8E5_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
@@ -298,14 +298,14 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 0, mayS
   def PSEUDO_XSAI_ZAMES_MSAT_A_F16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSAT_A_BF16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSAT_A_BF16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E4_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E4 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E5_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E5 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_F16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_F16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_BF16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSB_B_BF16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E4_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E4 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E5_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_FP8E5 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_F16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_F16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_BF16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSB_B_BF16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, GPRNoX0>;
   def PSEUDO_XSAI_ZAMES_MSBT_B_FP8E4_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSBT_B_FP8E4 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSBT_B_FP8E5_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
@@ -314,8 +314,8 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 0, mayS
   def PSEUDO_XSAI_ZAMES_MSBT_B_F16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSBT_B_BF16_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_TileReg>;
   def PSEUDO_XSAI_ZAMES_MSBT_B_BF16 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg>;
-  def PSEUDO_XSAI_ZAMES_MSC_C_F32_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_AccReg>;
-  def PSEUDO_XSAI_ZAMES_MSC_C_F32 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_AccReg>;
+  def PSEUDO_XSAI_ZAMES_MSC_C_F32_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_AccReg, GPRNoX0>;
+  def PSEUDO_XSAI_ZAMES_MSC_C_F32 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_AccReg, GPRNoX0>;
   def PSEUDO_XSAI_ZAMES_MSCT_C_F32_PRE : XSAI_ZAMES_StPseudoPRE<XSAI_ZAMES_AccReg>;
   def PSEUDO_XSAI_ZAMES_MSCT_C_F32 : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_AccReg>;
 }
@@ -364,12 +364,12 @@ class PatXSAI_ZAMES_Store<SDPatternOperator OpNode, Instruction Inst,
 class PatXSAI_ZAMES_WholeLoad<SDPatternOperator OpNode, Instruction Inst,
                         ValueType RetTy>
     : Pat<(RetTy (OpNode GPRMemZeroOffset:$rs1)),
-          (Inst GPRMemZeroOffset:$rs1)>;
+          (Inst GPRMemZeroOffset:$rs1, (XLenVT X0))>;
 
 class PatXSAI_ZAMES_WholeStore<SDPatternOperator OpNode, Instruction Inst,
                          RegisterClass Reg, ValueType RegTy>
     : Pat<(OpNode (RegTy Reg:$md), GPRMemZeroOffset:$rs1),
-          (Inst (RegTy Reg:$md), GPRMemZeroOffset:$rs1)>;
+          (Inst (RegTy Reg:$md), GPRMemZeroOffset:$rs1, (XLenVT X0))>;
 
 let Predicates = [HasStdExtZames, IsRV64] in {
   def : Pat<(int_riscv_xsai_zames_msettilemi xsai_zames_tuimm10:$imm),
@@ -403,15 +403,15 @@ let Predicates = [HasStdExtZames, IsRV64] in {
   def : PatXSAI_ZAMES_Load<int_riscv_xsai_zames_mlc, PSEUDO_XSAI_ZAMES_MLC_C_I32_PRE, xsai_mi32_t>;
   def : PatXSAI_ZAMES_Load<int_riscv_xsai_zames_mlct, PSEUDO_XSAI_ZAMES_MLCT_C_I32_PRE, xsai_mi32_t>;
 
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC_WHOLE, xsai_mi32_t>;
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA, xsai_mi8_t>;
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB, xsai_mi8_t>;
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC, xsai_mi32_t>;
 
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mi8_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC,
                            XSAI_ZAMES_AccReg, xsai_mi32_t>;
 
   def : Pat<(xsai_mi32_t (int_riscv_xsai_zames_mmacc (xsai_mi8_t XSAI_ZAMES_TileReg:$rs1),
@@ -492,40 +492,40 @@ let Predicates = [HasStdExtZames, IsRV64] in {
   def : PatXSAI_ZAMES_Store<int_riscv_xsai_zames_msct, PSEUDO_XSAI_ZAMES_MSCT_C_F32_PRE,
                       XSAI_ZAMES_AccReg, xsai_mf32_t>;
 
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mla_whole, XSAI_ZAMES_MLA,
                           xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlb_whole, XSAI_ZAMES_MLB,
                           xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC_WHOLE, xsai_mf32_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeLoad<int_riscv_xsai_zames_mlc_whole, XSAI_ZAMES_MLC, xsai_mf32_t>;
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msa_whole, XSAI_ZAMES_MSA,
                            XSAI_ZAMES_TileReg, xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mf8e4_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mf8e5_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msb_whole, XSAI_ZAMES_MSB,
                            XSAI_ZAMES_TileReg, xsai_mbf16_t>;
-  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC_WHOLE,
+  def : PatXSAI_ZAMES_WholeStore<int_riscv_xsai_zames_msc_whole, XSAI_ZAMES_MSC,
                            XSAI_ZAMES_AccReg, xsai_mf32_t>;
 
   def : Pat<(xsai_mi8_t (int_riscv_xsai_zames_mzero)), (PSEUDO_XSAI_ZAMES_MZERO_T_I8_PRE)>;

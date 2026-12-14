@@ -122,26 +122,26 @@ msbt tr3, (a2), a5
 msct acc0, (a2), a5
 
 # .whole loads/stores encode rs2 as zero.
-# CHECK-ASM: mla.whole tr0, (a0) # encoding: [0x2b,0x10,0x05,0x80]
+# CHECK-ASM: mla.whole tr0, (a0) # encoding: [0x2b,0x10,0x05,0x00]
 # CHECK-OBJ: mla.whole tr0, (a0)
 mla.whole tr0, (a0)
 
-# CHECK-ASM: mlb.whole tr1, (a0) # encoding: [0xab,0x10,0x05,0x90]
+# CHECK-ASM: mlb.whole tr1, (a0) # encoding: [0xab,0x10,0x05,0x10]
 # CHECK-OBJ: mlb.whole tr1, (a0)
 mlb.whole tr1, (a0)
 
-# CHECK-ASM: mlc.whole acc0, (a0) # encoding: [0x2b,0x12,0x05,0xa0]
+# CHECK-ASM: mlc.whole acc0, (a0) # encoding: [0x2b,0x12,0x05,0x20]
 # CHECK-OBJ: mlc.whole acc0, (a0)
 mlc.whole acc0, (a0)
 
-# CHECK-ASM: msa.whole tr0, (a2) # encoding: [0x2b,0x10,0x06,0x82]
+# CHECK-ASM: msa.whole tr0, (a2) # encoding: [0x2b,0x10,0x06,0x02]
 # CHECK-OBJ: msa.whole tr0, (a2)
 msa.whole tr0, (a2)
 
-# CHECK-ASM: msb.whole tr1, (a2) # encoding: [0xab,0x10,0x06,0x92]
+# CHECK-ASM: msb.whole tr1, (a2) # encoding: [0xab,0x10,0x06,0x12]
 # CHECK-OBJ: msb.whole tr1, (a2)
 msb.whole tr1, (a2)
 
-# CHECK-ASM: msc.whole acc0, (a2) # encoding: [0x2b,0x12,0x06,0xa2]
+# CHECK-ASM: msc.whole acc0, (a2) # encoding: [0x2b,0x12,0x06,0x22]
 # CHECK-OBJ: msc.whole acc0, (a2)
 msc.whole acc0, (a2)
