@@ -286,6 +286,21 @@ void EVT::print(raw_ostream &OS) const {
   case MVT::riscv_xsai_zames_tile_fp8e4:
     OS << "riscv_xsai_zames_tile_fp8e4";
     return;
+  case MVT::riscv_xsai_zames_tile_nvfp4:
+    OS << "riscv_xsai_zames_tile_nvfp4";
+    return;
+  case MVT::riscv_xsai_zames_tile_mxfp4:
+    OS << "riscv_xsai_zames_tile_mxfp4";
+    return;
+  case MVT::riscv_xsai_zames_tile_mxint4:
+    OS << "riscv_xsai_zames_tile_mxint4";
+    return;
+  case MVT::riscv_xsai_zames_tile_mxfp8e5m2:
+    OS << "riscv_xsai_zames_tile_mxfp8e5m2";
+    return;
+  case MVT::riscv_xsai_zames_tile_mxfp8e4m3:
+    OS << "riscv_xsai_zames_tile_mxfp8e4m3";
+    return;
   case MVT::riscv_xsai_zames_tile_fp8e5:
     OS << "riscv_xsai_zames_tile_fp8e5";
     return;
@@ -361,6 +376,16 @@ Type *EVT::getTypeForEVT(LLVMContext &Context) const {
     return TargetExtType::get(Context, "riscv.xsai.zmasync.sync");
   case MVT::riscv_xsai_zames_tile_fp8e4:
     return TargetExtType::get(Context, "riscv.xsai.zames.tile.fp8e4");
+  case MVT::riscv_xsai_zames_tile_nvfp4:
+    return TargetExtType::get(Context, "riscv.xsai.zames.tile.nvfp4");
+  case MVT::riscv_xsai_zames_tile_mxfp4:
+    return TargetExtType::get(Context, "riscv.xsai.zames.tile.mxfp4");
+  case MVT::riscv_xsai_zames_tile_mxint4:
+    return TargetExtType::get(Context, "riscv.xsai.zames.tile.mxint4");
+  case MVT::riscv_xsai_zames_tile_mxfp8e5m2:
+    return TargetExtType::get(Context, "riscv.xsai.zames.tile.mxfp8e5m2");
+  case MVT::riscv_xsai_zames_tile_mxfp8e4m3:
+    return TargetExtType::get(Context, "riscv.xsai.zames.tile.mxfp8e4m3");
   case MVT::riscv_xsai_zames_tile_fp8e5:
     return TargetExtType::get(Context, "riscv.xsai.zames.tile.fp8e5");
   case MVT::riscv_xsai_zames_tile_f16:
@@ -461,6 +486,16 @@ MVT MVT::getVT(Type *Ty, bool HandleUnknown){
       return MVT(MVT::riscv_xsai_zmasync_sync);
     if (TargetExtTy->getName() == "riscv.xsai.zames.tile.fp8e4")
       return MVT(MVT::riscv_xsai_zames_tile_fp8e4);
+    if (TargetExtTy->getName() == "riscv.xsai.zames.tile.nvfp4")
+      return MVT(MVT::riscv_xsai_zames_tile_nvfp4);
+    if (TargetExtTy->getName() == "riscv.xsai.zames.tile.mxfp4")
+      return MVT(MVT::riscv_xsai_zames_tile_mxfp4);
+    if (TargetExtTy->getName() == "riscv.xsai.zames.tile.mxint4")
+      return MVT(MVT::riscv_xsai_zames_tile_mxint4);
+    if (TargetExtTy->getName() == "riscv.xsai.zames.tile.mxfp8e5m2")
+      return MVT(MVT::riscv_xsai_zames_tile_mxfp8e5m2);
+    if (TargetExtTy->getName() == "riscv.xsai.zames.tile.mxfp8e4m3")
+      return MVT(MVT::riscv_xsai_zames_tile_mxfp8e4m3);
     if (TargetExtTy->getName() == "riscv.xsai.zames.tile.fp8e5")
       return MVT(MVT::riscv_xsai_zames_tile_fp8e5);
     if (TargetExtTy->getName() == "riscv.xsai.zames.tile.fp16")
