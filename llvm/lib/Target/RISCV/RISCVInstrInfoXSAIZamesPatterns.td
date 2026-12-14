@@ -16,6 +16,7 @@
 //
 // Non-transposed tile accesses reserve rs2 = x0 for whole-register transfers.
 // Keep even a constant zero stride in a nonzero GPR through register allocation.
+// Whole scale loads tie the incoming tile to the result to preserve its data.
 //
 // mmacc operand reorder: LLVM IR operands are A, B, C (the intrinsic
 // overload suffix lists the C, A, B *type* sequence, not the operand order);
@@ -592,4 +593,86 @@ let Predicates = [HasStdExtZmasync, IsRV64] in {
                                          (XLenVT GPR:$rs1)),
             (XSAI_ZMASYNC_MACQUIRE (xsai_msync_t XSAI_ZMASYNC_SyncR:$sync), (XLenVT GPR:$rs1))>;
   def : Pat<(int_riscv_xsai_zmasync_mfence), (XSAI_ZMASYNC_MFENCE)>;
+}
+
+// Typed scaled operations materialize the table-0 payload in a GPR before RA.
+// The late expansion uses the allocated matrix register to select its mcfg.
+let Predicates = [HasStdExtZames, IsRV64], isCodeGenOnly = 1 in {
+  foreach transposed = [false, true] in {
+    defvar suffix = !if(transposed, "T", "");
+    defvar Stride = !if(transposed, GPR, GPRNoX0);
+    let hasSideEffects = 0, mayLoad = 1, mayStore = 0 in
+    foreach op = ["MLA", "MLB"] in
+      def PSEUDO_XSAI_ZAMES_SCALED_ # op # suffix
+          : XSAI_ZAMES_LdPseudoCFG<XSAI_ZAMES_TileReg, Stride>;
+    let hasSideEffects = 0, mayLoad = 0, mayStore = 1 in
+    foreach op = ["MSA", "MSB", "MSASCALE", "MSBSCALE"] in
+      def PSEUDO_XSAI_ZAMES_SCALED_ # op # suffix
+          : XSAI_ZAMES_StPseudoCFG<XSAI_ZAMES_TileReg, Stride>;
+    let Constraints = "$md = $tile", mayLoad = 1, mayStore = 0, hasSideEffects = 0 in
+    foreach op = ["MLASCALE", "MLBSCALE"] in
+      def PSEUDO_XSAI_ZAMES_SCALED_ # op # suffix : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
+          (ins XSAI_ZAMES_TileReg:$tile, GPRMemZeroOffset:$addr, Stride:$stride, GPR:$cfg), []> {
+        let Size = 8;
+      }
+  }
+  let Constraints = "$md = $tile", mayLoad = 1, mayStore = 0, hasSideEffects = 0 in
+  foreach op = ["MLASCALE", "MLBSCALE"] in
+    def PSEUDO_XSAI_ZAMES_SCALED_ # op # _WHOLE : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
+        (ins XSAI_ZAMES_TileReg:$tile, GPRMemZeroOffset:$addr), []>,
+        PseudoInstExpansion<(!cast<Instruction>("XSAI_ZAMES_" # op)
+                             XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$addr, X0)>;
+  let hasSideEffects = 0, mayLoad = 0, mayStore = 0 in {
+    def PSEUDO_XSAI_ZAMES_SCALED_MZERO
+        : XSAI_ZAMES_MZeroPseudoCFG<XSAI_ZAMES_TileReg>;
+    def PSEUDO_XSAI_ZAMES_SCALED_MMACC : XSAI_ZAMES_MMAccPseudoCFG;
+  }
+}
+
+multiclass XSAI_ZAMES_ScaledTilePatterns<ValueType ty, int cfg> {
+  foreach op = ["mla", "mlat", "mlb", "mlbt"] in
+    def : Pat<(ty (!cast<Intrinsic>("int_riscv_xsai_zames_" # op)
+                   GPRMemZeroOffset:$addr, GPR:$stride)),
+              (!cast<Instruction>("PSEUDO_XSAI_ZAMES_SCALED_" # !toupper(op))
+                   GPRMemZeroOffset:$addr, GPR:$stride,
+               (ADDI (XLenVT X0), cfg))>;
+  foreach op = ["msa", "msat", "msb", "msbt", "msascale", "msbscale",
+                "msascalet", "msbscalet"] in
+    def : Pat<(!cast<Intrinsic>("int_riscv_xsai_zames_" # op)
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride),
+              (!cast<Instruction>("PSEUDO_XSAI_ZAMES_SCALED_" # !toupper(op))
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride,
+               (ADDI (XLenVT X0), cfg))>;
+  foreach op = ["mlascale", "mlbscale", "mlascalet", "mlbscalet"] in
+    def : Pat<(ty (!cast<Intrinsic>("int_riscv_xsai_zames_" # op)
+                   (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride)),
+              (!cast<Instruction>("PSEUDO_XSAI_ZAMES_SCALED_" # !toupper(op))
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr, GPR:$stride,
+               (ADDI (XLenVT X0), cfg))>;
+  foreach op = ["mlascale", "mlbscale"] in
+    def : Pat<(ty (!cast<Intrinsic>("int_riscv_xsai_zames_" # op # "_whole")
+                   (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr)),
+              (!cast<Instruction>("PSEUDO_XSAI_ZAMES_SCALED_" # !toupper(op) # "_WHOLE")
+               (ty XSAI_ZAMES_TileReg:$tile), GPRMemZeroOffset:$addr)>;
+  foreach op = ["mla", "mlb"] in
+    def : PatXSAI_ZAMES_WholeLoad<!cast<Intrinsic>("int_riscv_xsai_zames_" # op # "_whole"),
+                                 !cast<Instruction>("XSAI_ZAMES_" # !toupper(op)), ty>;
+  foreach op = ["msa", "msb", "msascale", "msbscale"] in
+    def : PatXSAI_ZAMES_WholeStore<!cast<Intrinsic>("int_riscv_xsai_zames_" # op # "_whole"),
+                                  !cast<Instruction>("XSAI_ZAMES_" # !toupper(op)), XSAI_ZAMES_TileReg, ty>;
+  def : Pat<(ty (int_riscv_xsai_zames_mzero)),
+            (PSEUDO_XSAI_ZAMES_SCALED_MZERO (ADDI (XLenVT X0), cfg))>;
+  def : Pat<(xsai_mf32_t (int_riscv_xsai_zames_mmacc (ty XSAI_ZAMES_TileReg:$a),
+                         (ty XSAI_ZAMES_TileReg:$b), (xsai_mf32_t XSAI_ZAMES_AccReg:$c))),
+            (PSEUDO_XSAI_ZAMES_SCALED_MMACC
+             (xsai_mf32_t XSAI_ZAMES_AccReg:$c), (ty XSAI_ZAMES_TileReg:$b),
+             (ty XSAI_ZAMES_TileReg:$a), (ADDI (XLenVT X0), 12),
+             (ADDI (XLenVT X0), cfg), (ADDI (XLenVT X0), cfg))>;
+}
+let Predicates = [HasStdExtZames, IsRV64] in {
+  defm : XSAI_ZAMES_ScaledTilePatterns<riscv_xsai_zames_tile_nvfp4, 5>;
+  defm : XSAI_ZAMES_ScaledTilePatterns<riscv_xsai_zames_tile_mxfp4, 6>;
+  defm : XSAI_ZAMES_ScaledTilePatterns<riscv_xsai_zames_tile_mxint4, 13>;
+  defm : XSAI_ZAMES_ScaledTilePatterns<riscv_xsai_zames_tile_mxfp8e5m2, 14>;
+  defm : XSAI_ZAMES_ScaledTilePatterns<riscv_xsai_zames_tile_mxfp8e4m3, 15>;
 }

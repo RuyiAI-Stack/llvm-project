@@ -179,6 +179,15 @@ let Predicates = [HasStdExtZames], hasSideEffects = 1, mayLoad = 1,
   def XSAI_ZAMES_MLCT : XSAI_ZAMES_InstLoadStore<0b0110, 0b0, (outs XSAI_ZAMES_AccReg:$md),
                                       (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
                                       "mlct">;
+
+  def XSAI_ZAMES_MLASCALE : XSAI_ZAMES_InstLoadStore<0b1000, 0,
+      (outs XSAI_ZAMES_TileReg:$md), (ins GPRMemZeroOffset:$rs1, GPR:$rs2), "mlascale">;
+  def XSAI_ZAMES_MLBSCALE : XSAI_ZAMES_InstLoadStore<0b1001, 0,
+      (outs XSAI_ZAMES_TileReg:$md), (ins GPRMemZeroOffset:$rs1, GPR:$rs2), "mlbscale">;
+  def XSAI_ZAMES_MLASCALET : XSAI_ZAMES_InstLoadStore<0b1100, 0,
+      (outs XSAI_ZAMES_TileReg:$md), (ins GPRMemZeroOffset:$rs1, GPR:$rs2), "mlascalet">;
+  def XSAI_ZAMES_MLBSCALET : XSAI_ZAMES_InstLoadStore<0b1101, 0,
+      (outs XSAI_ZAMES_TileReg:$md), (ins GPRMemZeroOffset:$rs1, GPR:$rs2), "mlbscalet">;
 }
 
 let Predicates = [HasStdExtZames], hasSideEffects = 1, mayLoad = 0,
@@ -207,10 +216,20 @@ let Predicates = [HasStdExtZames], hasSideEffects = 1, mayLoad = 0,
                                       (ins XSAI_ZAMES_AccReg:$md,
                                            GPRMemZeroOffset:$rs1, GPR:$rs2),
                                       "msct">;
+
+  def XSAI_ZAMES_MSASCALE : XSAI_ZAMES_InstLoadStore<0b1000, 1,
+      (outs), (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), "msascale">;
+  def XSAI_ZAMES_MSBSCALE : XSAI_ZAMES_InstLoadStore<0b1001, 1,
+      (outs), (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), "msbscale">;
+  def XSAI_ZAMES_MSASCALET : XSAI_ZAMES_InstLoadStore<0b1100, 1,
+      (outs), (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), "msascalet">;
+  def XSAI_ZAMES_MSBSCALET : XSAI_ZAMES_InstLoadStore<0b1101, 1,
+      (outs), (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), "msbscalet">;
 }
 
 let Predicates = [HasStdExtZames] in {
-  foreach op = ["mla", "mlb", "msa", "msb"] in {
+  foreach op = ["mla", "mlb", "msa", "msb", "mlascale", "mlbscale",
+                "msascale", "msbscale"] in {
     def : InstAlias<op # ".whole $md, $rs1",
                     (!cast<Instruction>("XSAI_ZAMES_" # !toupper(op))
                      XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, X0)>;

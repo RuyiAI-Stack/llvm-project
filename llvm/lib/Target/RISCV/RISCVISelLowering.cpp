@@ -243,6 +243,16 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
                      &RISCV::XSAI_ZAMES_AccRegRegClass);
     addRegisterClass(MVT::riscv_xsai_zames_tile_fp8e4,
                      &RISCV::XSAI_ZAMES_TileRegRegClass);
+    addRegisterClass(MVT::riscv_xsai_zames_tile_nvfp4,
+                     &RISCV::XSAI_ZAMES_TileRegRegClass);
+    addRegisterClass(MVT::riscv_xsai_zames_tile_mxfp4,
+                     &RISCV::XSAI_ZAMES_TileRegRegClass);
+    addRegisterClass(MVT::riscv_xsai_zames_tile_mxint4,
+                     &RISCV::XSAI_ZAMES_TileRegRegClass);
+    addRegisterClass(MVT::riscv_xsai_zames_tile_mxfp8e5m2,
+                     &RISCV::XSAI_ZAMES_TileRegRegClass);
+    addRegisterClass(MVT::riscv_xsai_zames_tile_mxfp8e4m3,
+                     &RISCV::XSAI_ZAMES_TileRegRegClass);
     addRegisterClass(MVT::riscv_xsai_zames_tile_fp8e5,
                      &RISCV::XSAI_ZAMES_TileRegRegClass);
     addRegisterClass(MVT::riscv_xsai_zames_tile_f16,
@@ -2345,6 +2355,11 @@ void RISCVTargetLowering::getTgtMemIntrinsic(
         .Cases({"riscv.xsai.zames.tile.int8", "riscv.xsai.zames.tile.fp8e4",
                 "riscv.xsai.zames.tile.fp8e5"},
                MVT::i8)
+        .Cases({"riscv.xsai.zames.tile.nvfp4", "riscv.xsai.zames.tile.mxfp4",
+                "riscv.xsai.zames.tile.mxint4",
+                "riscv.xsai.zames.tile.mxfp8e5m2",
+                "riscv.xsai.zames.tile.mxfp8e4m3"},
+               MVT::i8)
         .Cases({"riscv.xsai.zames.tile.fp16", "riscv.xsai.zames.tile.bf16"},
                MVT::i16)
         .Cases({"riscv.xsai.zames.tile.int32", "riscv.xsai.zames.tile.fp32"},
@@ -2702,6 +2717,12 @@ void RISCVTargetLowering::getTgtMemIntrinsic(
     Info.flags |= MachineMemOperand::MOStore;
     Infos.push_back(Info);
     return;
+  case Intrinsic::riscv_xsai_zames_mlascale:
+  case Intrinsic::riscv_xsai_zames_mlbscale:
+  case Intrinsic::riscv_xsai_zames_mlascalet:
+  case Intrinsic::riscv_xsai_zames_mlbscalet:
+    SetXSAIZamesMemoryInfo(/*PtrOp*/ 1, /*IsStore*/ false, /*UsePtrVal*/ false);
+    return;
   case Intrinsic::riscv_xsai_zames_mla:
   case Intrinsic::riscv_xsai_zames_mlat:
   case Intrinsic::riscv_xsai_zames_mlb:
@@ -2714,6 +2735,10 @@ void RISCVTargetLowering::getTgtMemIntrinsic(
     SetXSAIZamesMemoryInfo(/*PtrOp*/ 0, /*IsStore*/ false,
                            /*UsePtrVal*/ false);
     return;
+  case Intrinsic::riscv_xsai_zames_msascale:
+  case Intrinsic::riscv_xsai_zames_msbscale:
+  case Intrinsic::riscv_xsai_zames_msascalet:
+  case Intrinsic::riscv_xsai_zames_msbscalet:
   case Intrinsic::riscv_xsai_zames_msa:
   case Intrinsic::riscv_xsai_zames_msat:
   case Intrinsic::riscv_xsai_zames_msb:
@@ -2726,12 +2751,18 @@ void RISCVTargetLowering::getTgtMemIntrinsic(
     SetXSAIZamesMemoryInfo(/*PtrOp*/ 1, /*IsStore*/ true,
                            /*UsePtrVal*/ false);
     return;
+  case Intrinsic::riscv_xsai_zames_mlascale_whole:
+  case Intrinsic::riscv_xsai_zames_mlbscale_whole:
+    SetXSAIZamesMemoryInfo(/*PtrOp*/ 1, /*IsStore*/ false, /*UsePtrVal*/ true);
+    return;
   case Intrinsic::riscv_xsai_zames_mla_whole:
   case Intrinsic::riscv_xsai_zames_mlb_whole:
   case Intrinsic::riscv_xsai_zames_mlc_whole:
     SetXSAIZamesMemoryInfo(/*PtrOp*/ 0, /*IsStore*/ false,
                            /*UsePtrVal*/ true);
     return;
+  case Intrinsic::riscv_xsai_zames_msascale_whole:
+  case Intrinsic::riscv_xsai_zames_msbscale_whole:
   case Intrinsic::riscv_xsai_zames_msa_whole:
   case Intrinsic::riscv_xsai_zames_msb_whole:
   case Intrinsic::riscv_xsai_zames_msc_whole:

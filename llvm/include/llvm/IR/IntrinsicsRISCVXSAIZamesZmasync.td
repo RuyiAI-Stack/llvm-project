@@ -50,6 +50,20 @@ let TargetPrefix = "riscv" in {
       : Intrinsic<[], [llvm_any_ty, llvm_ptr_ty],
                   [NoCapture<ArgIndex<1>>, IntrWriteMem], "",
                   [SDNPMemOperand]>;
+  // Loading a scale plane preserves the data plane of the SSA input tile.
+  class XSAI_ZAMES_ScaleLoadIntrinsic<list<LLVMType> Stride>
+      : Intrinsic<[llvm_any_ty], !listconcat([LLVMMatchType<0>, llvm_ptr_ty], Stride),
+                  [NoCapture<ArgIndex<1>>, IntrReadMem], "", [SDNPMemOperand]>;
+
+  foreach role = ["a", "b"] in {
+    foreach suffix = ["", "t"] in {
+      def int_riscv_xsai_zames_ml # role # "scale" # suffix : XSAI_ZAMES_ScaleLoadIntrinsic<[llvm_i64_ty]>;
+      def int_riscv_xsai_zames_ms # role # "scale" # suffix : XSAI_ZAMES_StoreIntrinsic;
+    }
+    def int_riscv_xsai_zames_ml # role # "scale_whole" : XSAI_ZAMES_ScaleLoadIntrinsic<[]>;
+    def int_riscv_xsai_zames_ms # role # "scale_whole" : XSAI_ZAMES_WholeStoreIntrinsic;
+  }
+
   class XSAI_ZAMES_MMAccIntrinsic
       : Intrinsic<[llvm_any_ty],
                   [llvm_any_ty, llvm_any_ty, LLVMMatchType<0>],

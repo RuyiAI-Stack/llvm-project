@@ -1023,6 +1023,11 @@ Expected<TargetExtType *> TargetExtType::checkParams(TargetExtType *TTy) {
   if ((TTy->Name == "riscv.xsai.zames.tile.int8" ||
        TTy->Name == "riscv.xsai.zames.tile.int32" ||
        TTy->Name == "riscv.xsai.zames.tile.fp8e4" ||
+       TTy->Name == "riscv.xsai.zames.tile.nvfp4" ||
+       TTy->Name == "riscv.xsai.zames.tile.mxfp4" ||
+       TTy->Name == "riscv.xsai.zames.tile.mxint4" ||
+       TTy->Name == "riscv.xsai.zames.tile.mxfp8e5m2" ||
+       TTy->Name == "riscv.xsai.zames.tile.mxfp8e4m3" ||
        TTy->Name == "riscv.xsai.zames.tile.fp8e5" ||
        TTy->Name == "riscv.xsai.zames.tile.fp16" ||
        TTy->Name == "riscv.xsai.zames.tile.bf16" ||
@@ -1147,6 +1152,11 @@ static TargetTypeInfo getTargetTypeInfo(const TargetExtType *Ty) {
   if (Name == "riscv.xsai.zames.tile.int8" ||
       Name == "riscv.xsai.zames.tile.int32" ||
       Name == "riscv.xsai.zames.tile.fp8e4" ||
+      Name == "riscv.xsai.zames.tile.nvfp4" ||
+      Name == "riscv.xsai.zames.tile.mxfp4" ||
+      Name == "riscv.xsai.zames.tile.mxint4" ||
+      Name == "riscv.xsai.zames.tile.mxfp8e5m2" ||
+      Name == "riscv.xsai.zames.tile.mxfp8e4m3" ||
       Name == "riscv.xsai.zames.tile.fp8e5" ||
       Name == "riscv.xsai.zames.tile.fp16" ||
       Name == "riscv.xsai.zames.tile.bf16" ||
