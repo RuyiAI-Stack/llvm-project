@@ -1,5 +1,10 @@
 ; RUN: split-file %s %t
 ; RUN: not llvm-as %t/tile-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=TILE-ALLOCA
+; RUN: not llvm-as %t/nvfp4-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=NVFP4-ALLOCA
+; RUN: not llvm-as %t/mxfp4-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=MXFP4-ALLOCA
+; RUN: not llvm-as %t/mxint4-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=MXINT4-ALLOCA
+; RUN: not llvm-as %t/mxfp8e5m2-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=MXFP8E5M2-ALLOCA
+; RUN: not llvm-as %t/mxfp8e4m3-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=MXFP8E4M3-ALLOCA
 ; RUN: not llvm-as %t/sync-alloca.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=SYNC-ALLOCA
 ; RUN: not llvm-as %t/tile-byval.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=TILE-BYVAL
 ; RUN: not llvm-as %t/sync-byval.ll -o /dev/null 2>&1 | FileCheck %s --check-prefix=SYNC-BYVAL
@@ -22,6 +27,41 @@
 ; TILE-ALLOCA: Cannot allocate unsized type
 define void @tile_alloca() {
   %value = alloca target("riscv.xsai.zames.tile.int8")
+  ret void
+}
+
+;--- nvfp4-alloca.ll
+; NVFP4-ALLOCA: Cannot allocate unsized type
+define void @nvfp4_alloca() {
+  %value = alloca target("riscv.xsai.zames.tile.nvfp4")
+  ret void
+}
+
+;--- mxfp4-alloca.ll
+; MXFP4-ALLOCA: Cannot allocate unsized type
+define void @mxfp4_alloca() {
+  %value = alloca target("riscv.xsai.zames.tile.mxfp4")
+  ret void
+}
+
+;--- mxint4-alloca.ll
+; MXINT4-ALLOCA: Cannot allocate unsized type
+define void @mxint4_alloca() {
+  %value = alloca target("riscv.xsai.zames.tile.mxint4")
+  ret void
+}
+
+;--- mxfp8e5m2-alloca.ll
+; MXFP8E5M2-ALLOCA: Cannot allocate unsized type
+define void @mxfp8e5m2_alloca() {
+  %value = alloca target("riscv.xsai.zames.tile.mxfp8e5m2")
+  ret void
+}
+
+;--- mxfp8e4m3-alloca.ll
+; MXFP8E4M3-ALLOCA: Cannot allocate unsized type
+define void @mxfp8e4m3_alloca() {
+  %value = alloca target("riscv.xsai.zames.tile.mxfp8e4m3")
   ret void
 }
 
@@ -129,4 +169,29 @@ merge:
   %value = phi target("riscv.xsai.zmasync.sync") [ %a, %left ], [ %b, %right ]
   %result = select i1 %condition, target("riscv.xsai.zmasync.sync") %value, target("riscv.xsai.zmasync.sync") %b
   ret target("riscv.xsai.zmasync.sync") %result
+}
+
+define target("riscv.xsai.zames.tile.nvfp4") @nvfp4_ssa(
+    target("riscv.xsai.zames.tile.nvfp4") %value) {
+  ret target("riscv.xsai.zames.tile.nvfp4") %value
+}
+
+define target("riscv.xsai.zames.tile.mxfp4") @mxfp4_ssa(
+    target("riscv.xsai.zames.tile.mxfp4") %value) {
+  ret target("riscv.xsai.zames.tile.mxfp4") %value
+}
+
+define target("riscv.xsai.zames.tile.mxint4") @mxint4_ssa(
+    target("riscv.xsai.zames.tile.mxint4") %value) {
+  ret target("riscv.xsai.zames.tile.mxint4") %value
+}
+
+define target("riscv.xsai.zames.tile.mxfp8e5m2") @mxfp8e5m2_ssa(
+    target("riscv.xsai.zames.tile.mxfp8e5m2") %value) {
+  ret target("riscv.xsai.zames.tile.mxfp8e5m2") %value
+}
+
+define target("riscv.xsai.zames.tile.mxfp8e4m3") @mxfp8e4m3_ssa(
+    target("riscv.xsai.zames.tile.mxfp8e4m3") %value) {
+  ret target("riscv.xsai.zames.tile.mxfp8e4m3") %value
 }

@@ -21,3 +21,9 @@ msetcfg mcfg8, a0
 # Wrong operand type.
 msetcfg mcfg0, mcfg1
 # CHECK: error:
+
+# Scale transfers address TRs; only non-transposed transfers have whole aliases.
+mlascale acc0, (a0), a1
+# CHECK: error:
+mlascalet.whole tr0, (a0)
+# CHECK: error:
