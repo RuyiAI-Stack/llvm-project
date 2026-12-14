@@ -109,6 +109,19 @@ declare target("riscv.xsai.zames.tile.mxfp8e4m3") @llvm.riscv.xsai.zames.mlb.tri
 declare target("riscv.xsai.zames.tile.mxfp8e4m3") @llvm.riscv.xsai.zames.mlbscalet.triscv.xsai.zames.tile.mxfp8e4m3t(target("riscv.xsai.zames.tile.mxfp8e4m3"), ptr, i64)
 declare target("riscv.xsai.zames.tile.fp32") @llvm.riscv.xsai.zames.mmacc.triscv.xsai.zames.tile.fp32t.triscv.xsai.zames.tile.mxfp8e4m3t.triscv.xsai.zames.tile.mxfp8e4m3t(target("riscv.xsai.zames.tile.mxfp8e4m3"), target("riscv.xsai.zames.tile.mxfp8e4m3"), target("riscv.xsai.zames.tile.fp32"))
 
+; A zero tile stride requires a GPR other than x0.
+define void @zero_stride(ptr %src, ptr %dst) {
+; CHECK-LABEL: <zero_stride>:
+; CHECK: li [[ZERO:[ast][0-9]+]], 0x0
+; CHECK: mla [[TR:tr[0-3]]], (a0), [[ZERO]]
+; CHECK: mlascale [[TR]], (a0), [[ZERO]]
+; CHECK: msascale [[TR]], (a1), [[ZERO]]
+  %d = call target("riscv.xsai.zames.tile.mxfp4") @llvm.riscv.xsai.zames.mla.triscv.xsai.zames.tile.mxfp4t(ptr %src, i64 0)
+  %t = call target("riscv.xsai.zames.tile.mxfp4") @llvm.riscv.xsai.zames.mlascale.triscv.xsai.zames.tile.mxfp4t(target("riscv.xsai.zames.tile.mxfp4") %d, ptr %src, i64 0)
+  call void @llvm.riscv.xsai.zames.msascale.triscv.xsai.zames.tile.mxfp4t(target("riscv.xsai.zames.tile.mxfp4") %t, ptr %dst, i64 0)
+  ret void
+}
+
 ; Whole transfers carry no per-format configuration, and each scale load
 ; updates the same physical TR as the tile whose data it preserves.
 define void @scale_images(ptr %src, ptr %dst, i64 %stride) {

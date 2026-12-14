@@ -412,9 +412,7 @@ bool RISCVExpandPseudoPreEmitImpl::expandXSAIZamesMatrixPseudo(
     const bool IsLoad = MI.mayLoad();
     const unsigned Addr = IsLoad ? 2 : 1;
     Register Config = MI.getOperand(Addr + 2).getReg();
-    if (Config != RISCV::X0)
-      emitXSAIZamesConfig(TII, MBB, MBBI, DL, MI.getOperand(0).getReg(),
-                          Config);
+    emitXSAIZamesConfig(TII, MBB, MBBI, DL, MI.getOperand(0).getReg(), Config);
     unsigned Real;
     switch (Opc) {
     case RISCV::PseudoScaledMLASCALE:
