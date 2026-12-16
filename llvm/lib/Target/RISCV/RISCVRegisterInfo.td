@@ -1006,6 +1006,62 @@ def : RISCVRegisterClass<[XLenVT], 32, (add SF_VCIX_STATE)> {
 }
 
 //===----------------------------------------------------------------------===//
+// AME matrix registers (BDL AME)
+//===----------------------------------------------------------------------===//
+
+// BDLAME's default Ztt v0.7 profile exposes eight Md and eight Ad descriptor
+// registers.  Md uses indices 0-7.  Ad shares unified indices 8-15 with the
+// associated accumulator registers, beginning at ACC_BASE=8.
+defvar BDLAME_ACC_BASE = 8;
+
+let Namespace = "RISCV" in {
+  foreach I = 0-7 in
+    def BDLAMEM#I : RISCVReg<I, "bdlame_m"#I>;
+  foreach I = 0-7 in
+    def BDLAMEACC#I : RISCVReg<!add(BDLAME_ACC_BASE, I), "bdlame_acc"#I>;
+  foreach I = 0-7 in {
+    // Prefix the internal assembly names because XAME already defines mdN/adN.
+    def BDLAME_MD#I : RISCVReg<I, "bdlame_md"#I>;
+    def BDLAME_AD#I : RISCVReg<!add(BDLAME_ACC_BASE, I), "bdlame_ad"#I>;
+  }
+  def BDLAME_STATE : Register<"bdlame_state">;
+}
+
+def BDLAMEStateReg : RISCVRegisterClass<[i32], 32, (add BDLAME_STATE)>;
+
+def BDLAMEMReg : RISCVRegisterClass<[riscv_bdlame_m], 64,
+    (add (sequence "BDLAMEM%u", 0, 7))> {
+  let Size = 4096;
+  let DecoderMethod = "DecodeBDLAMEMRegisterClass";
+}
+
+def BDLAMEAccReg : RISCVRegisterClass<[riscv_bdlame_acc], 64,
+    (add (sequence "BDLAMEACC%u", 0, 7))> {
+  let Size = 8192;
+  let DecoderMethod = "DecodeBDLAMEAccRegisterClass";
+}
+
+// R3 memory operands encode the local Acc index in three bits. Keep a
+// separate MC operand class so decoding uses 0-7 while compute R3 fields use
+// the unified architectural encoding 8-15.
+def BDLAMEAccMemReg : RISCVRegisterClass<[untyped], 64,
+    (add (sequence "BDLAMEACC%u", 0, 7))> {
+  let Size = 8192;
+  let isAllocatable = 0;
+  let DecoderMethod = "DecodeBDLAMEAccMemRegisterClass";
+}
+
+def BDLAMEMdReg : RISCVRegisterClass<[riscv_bdlame_md], 32,
+    (add (sequence "BDLAME_MD%u", 0, 7))> {
+  let DecoderMethod = "DecodeBDLAMEMdRegRegisterClass";
+}
+
+def BDLAMEAdReg : RISCVRegisterClass<[riscv_bdlame_ad], 32,
+    (add (sequence "BDLAME_AD%u", 0, 7))> {
+  let DecoderMethod = "DecodeBDLAMEAdRegisterClass";
+}
+
+//===----------------------------------------------------------------------===//
 // AME matrix registers (ZTT v0.6)
 //===----------------------------------------------------------------------===//
 

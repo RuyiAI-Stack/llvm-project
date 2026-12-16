@@ -2565,3 +2565,5 @@ include "RISCVInstrInfoXBOSCAME.td"
 include "RISCVInstrInfoXTHeadAME.td"
 // Matrix(ZTT)
 include "RISCVInstrInfoXAME.td"
+// Matrix(BDL AME, Ztt v0.7)
+include "RISCVInstrInfoXBDLAME.td"
