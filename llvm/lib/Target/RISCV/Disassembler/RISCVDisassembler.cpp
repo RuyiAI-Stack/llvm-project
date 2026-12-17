@@ -152,6 +152,45 @@ static DecodeStatus DecodeXAMEZttARegisterClass(MCInst &Inst, uint32_t RegNo,
                                                     Decoder);
 }
 
+static DecodeStatus DecodeBDLAMEMRegisterClass(MCInst &Inst, uint32_t RegNo,
+                                               uint64_t Address,
+                                               const MCDisassembler *Decoder) {
+  return DecodeSimpleRegisterClass<RISCV::BDLAMEM0, 8>(Inst, RegNo, Address,
+                                                       Decoder);
+}
+
+static DecodeStatus
+DecodeBDLAMEAccRegisterClass(MCInst &Inst, uint32_t RegNo, uint64_t Address,
+                             const MCDisassembler *Decoder) {
+  if (RegNo < 8 || RegNo >= 16)
+    return MCDisassembler::Fail;
+  return DecodeSimpleRegisterClass<RISCV::BDLAMEACC0, 8>(Inst, RegNo - 8,
+                                                         Address, Decoder);
+}
+
+static DecodeStatus
+DecodeBDLAMEAccMemRegisterClass(MCInst &Inst, uint32_t RegNo, uint64_t Address,
+                                const MCDisassembler *Decoder) {
+  return DecodeSimpleRegisterClass<RISCV::BDLAMEACC0, 8>(Inst, RegNo, Address,
+                                                         Decoder);
+}
+
+static DecodeStatus
+DecodeBDLAMEMdRegRegisterClass(MCInst &Inst, uint32_t RegNo, uint64_t Address,
+                               const MCDisassembler *Decoder) {
+  return DecodeSimpleRegisterClass<RISCV::BDLAME_MD0, 8>(Inst, RegNo, Address,
+                                                         Decoder);
+}
+
+static DecodeStatus DecodeBDLAMEAdRegisterClass(MCInst &Inst, uint32_t RegNo,
+                                                uint64_t Address,
+                                                const MCDisassembler *Decoder) {
+  if (RegNo < 8 || RegNo >= 16)
+    return MCDisassembler::Fail;
+  return DecodeSimpleRegisterClass<RISCV::BDLAME_AD0, 8>(Inst, RegNo - 8,
+                                                         Address, Decoder);
+}
+
 static DecodeStatus DecodeTileRegRegisterClass(MCInst &Inst, uint32_t RegNo,
                                                uint64_t Address,
                                                const MCDisassembler *Decoder) {
@@ -568,6 +607,14 @@ static DecodeStatus decodeCVInsertIs2Operand(MCInst &Inst, uint32_t Imm,
   return decodeUImmOperand<5>(Inst, Imm, Address, Decoder);
 }
 
+static DecodeStatus
+decodeBDLAMEGroupModeOperand(MCInst &Inst, uint32_t Imm, int64_t Address,
+                             const MCDisassembler *Decoder) {
+  if (Imm != 0 && Imm != 2)
+    return MCDisassembler::Fail;
+  return decodeUImmOperand<5>(Inst, Imm, Address, Decoder);
+}
+
 static DecodeStatus decodeZcmpRlist(MCInst &Inst, uint32_t Imm,
                                     uint64_t Address,
                                     const MCDisassembler *Decoder) {
@@ -670,9 +717,11 @@ static constexpr FeatureBitset XSMTGroup = {RISCV::FeatureVendorXSMTVDot,
                                             RISCV::FeatureVendorXSMTVDotII};
 
 static constexpr FeatureBitset XAIFGroup = {RISCV::FeatureVendorXAIFET};
+static constexpr FeatureBitset BDLAMEGroup = {RISCV::FeatureVendorXBDLAME};
 
 static constexpr DecoderListEntry DecoderList32[]{
     // Vendor Extensions
+    {DecoderTableBDLAME32, BDLAMEGroup, "BDL AME (Ztt v0.7)"},
     {DecoderTableXCV32, XCVFeatureGroup, "CORE-V extensions"},
     {DecoderTableXqci32, XqciFeatureGroup, "Qualcomm uC Extensions"},
     {DecoderTableXTHead32, XTHeadGroup, "T-Head extensions"},

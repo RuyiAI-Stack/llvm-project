@@ -179,6 +179,7 @@
 // CHECK-NEXT:     xandesvsinth         5.0       'XAndesVSIntH' (Andes Vector Small INT Handling Extension)
 // CHECK-NEXT:     xandesvsintload      5.0       'XAndesVSIntLoad' (Andes Vector INT4 Load Extension)
 // CHECK-NEXT:     xbbpebble            1.0       'XBBPebble' (Buckyball Pebble core extension)
+// CHECK-NEXT:     xbdlame              0.7       'XBDLAME' (BDL AME extension (Ztt v0.7))  
 // CHECK-NEXT:     xbuckyball           1.0       'XBuckyball' (Buckyball custom instruction carrier)
 // CHECK-NEXT:     xcheriot             1.0       'XCheriot' (CHERIoT extension)
 // CHECK-NEXT:     xcvalu               1.0       'XCValu' (CORE-V ALU Operations)

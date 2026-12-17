@@ -1462,6 +1462,12 @@ def HasVendorXAME : Predicate<"Subtarget->hasVendorXAME()">,
     AssemblerPredicate<(all_of FeatureVendorXAME),
                        "'XAME' (Attached Matrix Extension v0.6)">;
 
+def FeatureVendorXBDLAME
+    : RISCVExtension<0, 7, "BDL AME extension (Ztt v0.7)">;
+def HasVendorXBDLAME : Predicate<"Subtarget->hasVendorXBDLAME()">,
+    AssemblerPredicate<(all_of FeatureVendorXBDLAME),
+                       "'XBDLAME' (BDL AME, Ztt v0.7)">;
+
 // Compatibility profile used by the AME_gem5 implementation. This changes
 // the fixed register-file shape and element-width limit, not the instruction
 // extension itself.

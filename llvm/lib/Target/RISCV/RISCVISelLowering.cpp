@@ -153,6 +153,31 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
                        XAMEScalarVTs, Custom);
   }
 
+  // BDLAME target-extension values map to their architectural register
+  // classes. Md and Ad descriptors remain separate from the data registers.
+  if (Subtarget.hasVendorXBDLAME()) {
+    addRegisterClass(MVT::riscv_bdlame_m, &RISCV::BDLAMEMRegRegClass);
+    addRegisterClass(MVT::riscv_bdlame_acc, &RISCV::BDLAMEAccRegRegClass);
+    addRegisterClass(MVT::riscv_bdlame_md, &RISCV::BDLAMEMdRegRegClass);
+    addRegisterClass(MVT::riscv_bdlame_ad, &RISCV::BDLAMEAdRegRegClass);
+
+    for (MVT VT : {MVT::riscv_bdlame_m, MVT::riscv_bdlame_acc,
+                   MVT::riscv_bdlame_md, MVT::riscv_bdlame_ad}) {
+      setOperationAction(ISD::SELECT, VT, Custom);
+      setOperationAction(ISD::SELECT_CC, VT, Expand);
+    }
+
+    SmallVector<MVT, 3> BDLAMEScalarVTs;
+    if (Subtarget.is64Bit())
+      BDLAMEScalarVTs = {MVT::i8, MVT::i16, MVT::i32};
+    else
+      BDLAMEScalarVTs = {MVT::i8, MVT::i16, MVT::i64};
+    setOperationAction({ISD::INTRINSIC_W_CHAIN, ISD::INTRINSIC_VOID},
+                       BDLAMEScalarVTs, Custom);
+    setOperationAction({ISD::INTRINSIC_W_CHAIN, ISD::INTRINSIC_VOID},
+                       MVT::Other, Custom);
+  }
+
   // BOSC AME matrix values default to TileReg. TableGen patterns constrain
   // accumulator operands/results to AccReg explicitly.
   if (Subtarget.hasVendorXBOSCAME()) {
@@ -12518,9 +12543,89 @@ static SDValue lowerXAMEScalarOperands(SDValue Op, SelectionDAG &DAG,
     Result = DAG.getNode(ISD::TRUNCATE, DL, ResultVT, Result);
   else
     Result = DAG.getNode(ISD::ZERO_EXTEND, DL, ResultVT, Result);
+  return DAG.getMergeValues({Result, Widened.getValue(1)}, DL);
+}
 
-  if (!HasResult)
-    return Result;
+static bool getBDLAMEIntrinsicForm(unsigned IntNo, StringRef &Form,
+                                   bool &IsEventIntrinsic) {
+  switch (IntNo) {
+  default:
+    return false;
+#define RISCV_BDLAME_INTRINSIC(NAME, OPCODE, FORM)                             \
+  case Intrinsic::riscv_bdlame_##NAME:                                         \
+    Form = #FORM;                                                              \
+    return true;
+#define RISCV_BDLAME_EVENT_INTRINSIC(NAME, OPCODE, FORM)                       \
+  case Intrinsic::riscv_bdlame_##NAME:                                         \
+    Form = #FORM;                                                              \
+    IsEventIntrinsic = true;                                                   \
+    return true;
+#include "llvm/IR/IntrinsicsRISCVBDLAME.def"
+#undef RISCV_BDLAME_EVENT_INTRINSIC
+#undef RISCV_BDLAME_INTRINSIC
+  }
+}
+
+static SDValue lowerBDLAMEScalarOperands(SDValue Op, SelectionDAG &DAG,
+                                         const RISCVSubtarget &Subtarget) {
+  assert((Op.getOpcode() == ISD::INTRINSIC_VOID ||
+          Op.getOpcode() == ISD::INTRINSIC_W_CHAIN) &&
+         "Unexpected opcode");
+
+  const bool HasResult = Op.getOpcode() == ISD::INTRINSIC_W_CHAIN;
+  const unsigned IntNo = Op.getConstantOperandVal(1);
+  StringRef Form;
+  bool IsEventIntrinsic = false;
+  if (!getBDLAMEIntrinsicForm(IntNo, Form, IsEventIntrinsic))
+    return SDValue();
+
+  const MVT XLenVT = Subtarget.getXLenVT();
+  const MVT ResultVT = HasResult ? Op.getSimpleValueType() : MVT::Other;
+  const bool HasScalarResult =
+      HasResult && (Form == "get" || Form == "gpr" || Form == "imm");
+  const bool WidenResult =
+      HasScalarResult && ResultVT.isScalarInteger() && ResultVT != XLenVT;
+
+  SmallVector<SDValue, 8> Operands(Op->ops());
+  bool Changed = false;
+  const SDLoc DL(Op);
+
+  for (unsigned I = 2, E = Operands.size(); I != E; ++I) {
+    const unsigned ArgIndex = I - 2;
+    if ((IsEventIntrinsic && ArgIndex == 0) || (Form == "imm" && ArgIndex == 0))
+      continue;
+
+    EVT VT = Operands[I].getValueType();
+    if (!VT.isScalarInteger() || VT == XLenVT)
+      continue;
+
+    SDValue Scalar = Operands[I];
+    if (VT.bitsLT(XLenVT))
+      Scalar = DAG.getNode(ISD::ZERO_EXTEND, DL, XLenVT, Scalar);
+    else
+      Scalar = DAG.getNode(ISD::TRUNCATE, DL, XLenVT, Scalar);
+    Operands[I] = Scalar;
+    Changed = true;
+  }
+
+  if (!Changed && !WidenResult)
+    return SDValue();
+
+  SmallVector<EVT, 2> ValueTypes;
+  if (HasResult)
+    ValueTypes.push_back(WidenResult ? EVT(XLenVT) : EVT(ResultVT));
+  ValueTypes.push_back(MVT::Other);
+  SDValue Widened =
+      DAG.getNode(Op.getOpcode(), DL, DAG.getVTList(ValueTypes), Operands);
+
+  if (!WidenResult)
+    return Widened;
+
+  SDValue Result = Widened.getValue(0);
+  if (ResultVT.bitsLT(XLenVT))
+    Result = DAG.getNode(ISD::TRUNCATE, DL, ResultVT, Result);
+  else
+    Result = DAG.getNode(ISD::ZERO_EXTEND, DL, ResultVT, Result);
   return DAG.getMergeValues({Result, Widened.getValue(1)}, DL);
 }
 
@@ -14484,6 +14589,9 @@ SDValue RISCVTargetLowering::LowerINTRINSIC_W_CHAIN(SDValue Op,
   if (Subtarget.hasVendorXAME())
     if (SDValue Lowered = lowerXAMEScalarOperands(Op, DAG, Subtarget))
       return Lowered;
+  if (Subtarget.hasVendorXBDLAME())
+    if (SDValue Lowered = lowerBDLAMEScalarOperands(Op, DAG, Subtarget))
+      return Lowered;
 
   unsigned IntNo = Op.getConstantOperandVal(1);
   switch (IntNo) {
@@ -14631,6 +14739,9 @@ SDValue RISCVTargetLowering::LowerINTRINSIC_VOID(SDValue Op,
                                                  SelectionDAG &DAG) const {
   if (Subtarget.hasVendorXAME())
     if (SDValue Lowered = lowerXAMEScalarOperands(Op, DAG, Subtarget))
+      return Lowered;
+  if (Subtarget.hasVendorXBDLAME())
+    if (SDValue Lowered = lowerBDLAMEScalarOperands(Op, DAG, Subtarget))
       return Lowered;
 
   unsigned IntNo = Op.getConstantOperandVal(1);
@@ -17491,6 +17602,17 @@ void RISCVTargetLowering::ReplaceNodeResults(SDNode *N,
                                     N->getOpcode() == ISD::INTRINSIC_VOID)) {
     if (SDValue Lowered =
             lowerXAMEScalarOperands(SDValue(N, 0), DAG, Subtarget)) {
+      for (unsigned I = 0, E = N->getNumValues(); I != E; ++I)
+        Results.push_back(Lowered.getValue(I));
+      return;
+    }
+  }
+
+  if (Subtarget.hasVendorXBDLAME() &&
+      (N->getOpcode() == ISD::INTRINSIC_W_CHAIN ||
+       N->getOpcode() == ISD::INTRINSIC_VOID)) {
+    if (SDValue Lowered =
+            lowerBDLAMEScalarOperands(SDValue(N, 0), DAG, Subtarget)) {
       for (unsigned I = 0, E = N->getNumValues(); I != E; ++I)
         Results.push_back(Lowered.getValue(I));
       return;

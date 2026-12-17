@@ -274,6 +274,18 @@ void EVT::print(raw_ostream &OS) const {
   case MVT::riscv_ztt_a8:
     OS << "riscv_ztt_a8";
     return;
+  case MVT::riscv_bdlame_m:
+    OS << "riscv_bdlame_m";
+    return;
+  case MVT::riscv_bdlame_acc:
+    OS << "riscv_bdlame_acc";
+    return;
+  case MVT::riscv_bdlame_md:
+    OS << "riscv_bdlame_md";
+    return;
+  case MVT::riscv_bdlame_ad:
+    OS << "riscv_bdlame_ad";
+    return;
   case MVT::riscv_xsai_zames_tile_i8:
     OS << "riscv_xsai_zames_tile_i8";
     return;
@@ -353,6 +365,14 @@ Type *EVT::getTypeForEVT(LLVMContext &Context) const {
   case MVT::riscv_ztt_a8:
     return TargetExtType::get(Context, "riscv.ztt.acc",
                               Type::getIntNTy(Context, 4), {8, 8, 8});
+  case MVT::riscv_bdlame_m:
+    return TargetExtType::get(Context, "riscv.bdlame.matrix");
+  case MVT::riscv_bdlame_acc:
+    return TargetExtType::get(Context, "riscv.bdlame.acc");
+  case MVT::riscv_bdlame_md:
+    return TargetExtType::get(Context, "riscv.bdlame.md");
+  case MVT::riscv_bdlame_ad:
+    return TargetExtType::get(Context, "riscv.bdlame.ad");
   case MVT::riscv_xsai_zames_tile_i8:
     return TargetExtType::get(Context, "riscv.xsai.zames.tile.int8");
   case MVT::riscv_xsai_zames_tile_i32:
@@ -408,6 +428,15 @@ MVT MVT::getVT(Type *Ty, bool HandleUnknown){
     return MVT(MVT::f80);
   case Type::TargetExtTyID: {
     TargetExtType *TargetExtTy = cast<TargetExtType>(Ty);
+    if (TargetExtTy->getName() == "riscv.bdlame.matrix") {
+      return MVT::riscv_bdlame_m;
+    }
+    if (TargetExtTy->getName() == "riscv.bdlame.acc")
+      return MVT::riscv_bdlame_acc;
+    if (TargetExtTy->getName() == "riscv.bdlame.md")
+      return MVT::riscv_bdlame_md;
+    if (TargetExtTy->getName() == "riscv.bdlame.ad")
+      return MVT::riscv_bdlame_ad;
     if (TargetExtTy->getName() == "riscv.ztt.matrix" ||
         TargetExtTy->getName() == "riscv.ztt.acc") {
       bool IsAcc = TargetExtTy->getName() == "riscv.ztt.acc";

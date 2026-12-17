@@ -1137,6 +1137,18 @@ matchIntrinsicType(Type *Ty, ArrayRef<Intrinsic::IITDescriptor> &Infos,
       case IITDescriptor::EC_RISCVZttAccumulator:
         return isa<TargetExtType>(ETy) &&
                cast<TargetExtType>(ETy)->getName() == "riscv.ztt.acc";
+      case IITDescriptor::EC_RISCVBDLAMEMatrix:
+        return isa<TargetExtType>(ETy) &&
+               cast<TargetExtType>(ETy)->getName() == "riscv.bdlame.matrix";
+      case IITDescriptor::EC_RISCVBDLAMEAccumulator:
+        return isa<TargetExtType>(ETy) &&
+               cast<TargetExtType>(ETy)->getName() == "riscv.bdlame.acc";
+      case IITDescriptor::EC_RISCVBDLAMEMDescriptor:
+        return isa<TargetExtType>(ETy) &&
+               cast<TargetExtType>(ETy)->getName() == "riscv.bdlame.md";
+      case IITDescriptor::EC_RISCVBDLAMEADescriptor:
+        return isa<TargetExtType>(ETy) &&
+               cast<TargetExtType>(ETy)->getName() == "riscv.bdlame.ad";
       }
       llvm_unreachable("invalid element constraint");
     }();
@@ -1150,7 +1162,16 @@ matchIntrinsicType(Type *Ty, ArrayRef<Intrinsic::IITDescriptor> &Infos,
         "scalar",
     };
     static constexpr StringLiteral ElementKinds[] = {
-        "", "integer", "fp", "pointer", "riscv.ztt.matrix", "riscv.ztt.acc",
+        "",
+        "integer",
+        "fp",
+        "pointer",
+        "riscv.ztt.matrix",
+        "riscv.ztt.acc",
+        "riscv.bdlame.matrix",
+        "riscv.bdlame.acc",
+        "riscv.bdlame.md",
+        "riscv.bdlame.ad",
     };
 
     if (EC == IITDescriptor::EC_None) {

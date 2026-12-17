@@ -592,6 +592,15 @@ let FeaturesRequired = [{ {RISCV::FeatureVendorXAME} }] in {
   def SysRegAMEStatus : SysReg<"amestatus", 0x800>;
 }
 
+// XBDLAME
+let FeaturesRequired = [{ {RISCV::FeatureVendorXBDLAME} }] in {
+  def SysRegBDLAMEStatus : SysReg<"amestatus", 0x800> {
+    let EnumName = "xbdlame_amestatus";
+  }
+  def : SysReg<"mgroupmode", 0x810>;
+  def : SysReg<"meventphase", 0x811>;
+}
+
 // XAIFET
 let FeaturesRequired = [{ {RISCV::FeatureVendorXAIFET} }] in {
   def : SysReg<"aif.cache_invalidate", 0x7d0>;

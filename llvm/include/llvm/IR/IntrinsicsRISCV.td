@@ -2497,6 +2497,7 @@ include "llvm/IR/IntrinsicsRISCVXMIPS.td"
 include "llvm/IR/IntrinsicsRISCVExt.td"
 include "llvm/IR/IntrinsicsRISCVBOSCExt.td"
 include "llvm/IR/IntrinsicsRISCVXAME.td"
+include "llvm/IR/IntrinsicsRISCVBDLAME.td"
 include "llvm/IR/IntrinsicsRISCVXTExt.td"
 include "llvm/IR/IntrinsicsRISCVBuckyballExt.td"
 

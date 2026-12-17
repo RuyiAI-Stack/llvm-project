@@ -235,6 +235,7 @@
 ; CHECK-NEXT:   xandesvsinth                     - 'XAndesVSIntH' (Andes Vector Small INT Handling Extension).
 ; CHECK-NEXT:   xandesvsintload                  - 'XAndesVSIntLoad' (Andes Vector INT4 Load Extension).
 ; CHECK-NEXT:   xbbpebble                        - 'XBBPebble' (Buckyball Pebble core extension).
+; CHECK-NEXT:   xbdlame                          - 'XBDLAME' (BDL AME extension (Ztt v0.7)).
 ; CHECK-NEXT:   xboscame                         - BOSC AME Alias (Enable xxiangshaname).
 ; CHECK-NEXT:   xbuckyball                       - 'XBuckyball' (Buckyball custom instruction carrier).
 ; CHECK-NEXT:   xcheriot                         - 'XCheriot' (CHERIoT extension).

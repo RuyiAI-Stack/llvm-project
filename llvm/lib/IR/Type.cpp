@@ -970,6 +970,14 @@ Expected<TargetExtType *> TargetExtType::getOrError(LLVMContext &C,
 }
 
 Expected<TargetExtType *> TargetExtType::checkParams(TargetExtType *TTy) {
+  if ((TTy->Name == "riscv.bdlame.matrix" &&
+       (TTy->getNumTypeParameters() != 0 || TTy->getNumIntParameters() != 0)) ||
+      ((TTy->Name == "riscv.bdlame.acc" || TTy->Name == "riscv.bdlame.md" ||
+        TTy->Name == "riscv.bdlame.ad") &&
+       (TTy->getNumTypeParameters() != 0 || TTy->getNumIntParameters() != 0)))
+    return createStringError("target extension type " + TTy->Name +
+                             " has invalid parameters");
+
   if (TTy->Name == "riscv.ztt.matrix" || TTy->Name == "riscv.ztt.acc") {
     if (TTy->getNumTypeParameters() != 1 ||
         (TTy->getNumIntParameters() != 2 && TTy->getNumIntParameters() != 3))
@@ -1067,6 +1075,14 @@ struct TargetTypeInfo {
 static TargetTypeInfo getTargetTypeInfo(const TargetExtType *Ty) {
   LLVMContext &C = Ty->getContext();
   StringRef Name = Ty->getName();
+  if (Name == "riscv.bdlame.matrix")
+    return TargetTypeInfo(ArrayType::get(Type::getInt8Ty(C), 512),
+                          TargetExtType::IsTokenLike);
+  if (Name == "riscv.bdlame.acc")
+    return TargetTypeInfo(ArrayType::get(Type::getInt8Ty(C), 1024),
+                          TargetExtType::IsTokenLike);
+  if (Name == "riscv.bdlame.md" || Name == "riscv.bdlame.ad")
+    return TargetTypeInfo(Type::getInt32Ty(C), TargetExtType::IsTokenLike);
   if (Name == "riscv.ztt.matrix" || Name == "riscv.ztt.acc") {
     unsigned Width = Ty->getTypeParameter(0)->getPrimitiveSizeInBits();
     bool IsAcc = Name == "riscv.ztt.acc";

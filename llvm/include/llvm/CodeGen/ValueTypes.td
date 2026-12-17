@@ -411,6 +411,14 @@ def riscv_ztt_a2  : ValueType<8192>;
 def riscv_ztt_a4  : ValueType<16384>;
 def riscv_ztt_a8  : ValueType<32768>;
 
+// Fixed-width register values used by the BDL AME extension. One M register
+// contains 512 bytes, one Acc register contains 1024 bytes, and descriptors
+// are distinct 32-bit architectural registers.
+def riscv_bdlame_m   : ValueType<4096>;
+def riscv_bdlame_acc : ValueType<8192>;
+def riscv_bdlame_md  : ValueType<32>;
+def riscv_bdlame_ad  : ValueType<32>;
+
 def i64x8     : ValueType<512>;          // 8 Consecutive GPRs (AArch64)
 def aarch64svcount
               : ValueType<16>;   // AArch64 predicate-as-counter

@@ -550,6 +550,22 @@ The current vendor extensions supported are:
   agree on the profile and register types. Arguments exceeding the available
   register file are rejected; pass additional matrices through memory.
 
+`XBDLAME` (BDL Attached Matrix Extension, Ztt v0.7)
+
+: Enable assembly, disassembly, and SelectionDAG instruction selection with
+  `-mattr=+xbdlame`. The feature can be enabled independently of `xame`.
+  The assembler uses `m0` through `m7` for the M and Md register banks,
+  `acc0` through `acc7` for Acc, and `ad0` through `ad7` for Ad.
+
+  The four opaque LLVM IR register types `target("riscv.bdlame.matrix")`,
+  `target("riscv.bdlame.acc")`, `target("riscv.bdlame.md")`, and
+  `target("riscv.bdlame.ad")` take no parameters. Use these types for
+  intrinsic operands and results.
+  Use `llvm.riscv.bdlame.*` intrinsics to configure tiles and descriptors,
+  transfer data, perform matrix operations, and synchronize events.
+  The descriptor operations take or return `i32` format bits. Set the
+  descriptors before using instructions that depend on those formats.
+
 `XAIFET`
 
 : LLVM implements [the AIFET (AI Foundry's ET) vendor-defined instructions specified in](https://github.com/aifoundry-org/et-man/blob/main/ET%20Programmer's%20Reference%20Manual.pdf) originally defined by Esperanto Technologies (and now under the AI Foundry non-profit). Instructions are prefixed with `aif.` as described in the specification.
