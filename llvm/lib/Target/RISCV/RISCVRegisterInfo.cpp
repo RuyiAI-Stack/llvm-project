@@ -198,6 +198,9 @@ BitVector RISCVRegisterInfo::getReservedRegs(const MachineFunction &MF) const {
   for (MCPhysReg Reg : RISCV::ZTTDescriptorsRegClass)
     markSuperRegs(Reserved, Reg);
 
+  if (Subtarget.hasVendorXBDLAME())
+    markSuperRegs(Reserved, RISCV::BDLAME_STATE);
+
   // Use markSuperRegs to ensure any register aliases are also reserved
   markSuperRegs(Reserved, RISCV::X0_H); // x0
   markSuperRegs(Reserved, RISCV::X2_H); // sp

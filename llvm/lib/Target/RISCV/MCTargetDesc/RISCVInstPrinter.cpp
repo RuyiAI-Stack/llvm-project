@@ -369,6 +369,43 @@ void RISCVInstPrinter::printMatrixReg(const MCInst *MI, unsigned OpNo,
   O << "m" << (MO.getReg() - RISCV::XTM0);
 }
 
+void RISCVInstPrinter::printBDLAMEMReg(const MCInst *MI, unsigned OpNo,
+                                       const MCSubtargetInfo &STI,
+                                       raw_ostream &O) {
+  const MCOperand &MO = MI->getOperand(OpNo);
+  assert(MO.isReg() && MO.getReg() >= RISCV::BDLAMEM0 &&
+         MO.getReg() <= RISCV::BDLAMEM7 && "unexpected BDLAME M register");
+  O << "m" << (MO.getReg() - RISCV::BDLAMEM0);
+}
+
+void RISCVInstPrinter::printBDLAMEAccReg(const MCInst *MI, unsigned OpNo,
+                                         const MCSubtargetInfo &STI,
+                                         raw_ostream &O) {
+  const MCOperand &MO = MI->getOperand(OpNo);
+  assert(MO.isReg() && MO.getReg() >= RISCV::BDLAMEACC0 &&
+         MO.getReg() <= RISCV::BDLAMEACC7 &&
+         "unexpected BDLAME accumulator register");
+  O << "acc" << (MO.getReg() - RISCV::BDLAMEACC0);
+}
+
+void RISCVInstPrinter::printBDLAMEMdReg(const MCInst *MI, unsigned OpNo,
+                                        const MCSubtargetInfo &STI,
+                                        raw_ostream &O) {
+  const MCOperand &MO = MI->getOperand(OpNo);
+  assert(MO.isReg() && MO.getReg() >= RISCV::BDLAME_MD0 &&
+         MO.getReg() <= RISCV::BDLAME_MD7 && "unexpected BDLAME Md register");
+  O << "m" << (MO.getReg() - RISCV::BDLAME_MD0);
+}
+
+void RISCVInstPrinter::printBDLAMEAdReg(const MCInst *MI, unsigned OpNo,
+                                        const MCSubtargetInfo &STI,
+                                        raw_ostream &O) {
+  const MCOperand &MO = MI->getOperand(OpNo);
+  assert(MO.isReg() && MO.getReg() >= RISCV::BDLAME_AD0 &&
+         MO.getReg() <= RISCV::BDLAME_AD7 && "unexpected BDLAME Ad register");
+  O << "ad" << (MO.getReg() - RISCV::BDLAME_AD0);
+}
+
 void RISCVInstPrinter::printVScaleReg(const MCInst *MI, unsigned OpNo,
                                       const MCSubtargetInfo &STI,
                                       raw_ostream &O) {

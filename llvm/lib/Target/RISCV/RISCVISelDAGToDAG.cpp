@@ -1295,6 +1295,66 @@ void RISCVDAGToDAGISel::Select(SDNode *Node) {
     }
   }
 
+  if (Opcode == ISD::INTRINSIC_W_CHAIN || Opcode == ISD::INTRINSIC_VOID) {
+    unsigned BDLAMEOpcode = 0;
+    StringRef BDLAMEForm;
+    unsigned IntrinsicID = Node->getConstantOperandVal(1);
+    switch (IntrinsicID) {
+    default:
+      break;
+#define RISCV_BDLAME_INTRINSIC(NAME, OPCODE, FORM)                             \
+  case Intrinsic::riscv_bdlame_##NAME:                                         \
+    BDLAMEOpcode = RISCV::OPCODE;                                              \
+    BDLAMEForm = #FORM;                                                        \
+    break;
+#define RISCV_BDLAME_EVENT_INTRINSIC(NAME, OPCODE, FORM)                       \
+  case Intrinsic::riscv_bdlame_##NAME:                                         \
+    BDLAMEOpcode = RISCV::OPCODE + Node->getConstantOperandVal(2);             \
+    BDLAMEForm = "event_" #FORM;                                               \
+    break;
+#include "llvm/IR/IntrinsicsRISCVBDLAME.def"
+#undef RISCV_BDLAME_EVENT_INTRINSIC
+#undef RISCV_BDLAME_INTRINSIC
+    }
+
+    if (BDLAMEOpcode) {
+      SmallVector<SDValue, 8> Ops;
+      if (BDLAMEForm == "get") {
+        Ops.push_back(Node->getOperand(2));
+      } else if (BDLAMEForm == "set" || BDLAMEForm == "gpr") {
+        Ops.push_back(Node->getOperand(2));
+      } else if (BDLAMEForm == "imm") {
+        Ops.push_back(CurDAG->getTargetConstant(Node->getConstantOperandVal(2),
+                                                DL, XLenVT));
+      } else if (BDLAMEForm == "m") {
+        Ops.push_back(Node->getOperand(2));
+      } else if (BDLAMEForm == "compute") {
+        Ops.push_back(Node->getOperand(2));
+        Ops.push_back(Node->getOperand(3));
+      } else if (BDLAMEForm == "compute_tied_acc" || BDLAMEForm == "store" ||
+                 BDLAMEForm == "memory_state") {
+        Ops.push_back(Node->getOperand(2));
+        Ops.push_back(Node->getOperand(3));
+        Ops.push_back(Node->getOperand(4));
+      } else if (BDLAMEForm == "load_m" || BDLAMEForm == "load_acc") {
+        Ops.push_back(Node->getOperand(2));
+        Ops.push_back(Node->getOperand(3));
+      } else if (BDLAMEForm == "event_x0") {
+        Ops.push_back(CurDAG->getRegister(RISCV::X0, XLenVT));
+      } else if (BDLAMEForm == "event_count") {
+        Ops.push_back(Node->getOperand(3));
+      } else {
+        llvm_unreachable("Unhandled BDLAME intrinsic form");
+      }
+
+      if (Node->getOpcode() == ISD::INTRINSIC_VOID ||
+          Node->getOpcode() == ISD::INTRINSIC_W_CHAIN)
+        Ops.push_back(Node->getOperand(0));
+      CurDAG->SelectNodeTo(Node, BDLAMEOpcode, Node->getVTList(), Ops);
+      return;
+    }
+  }
+
   switch (Opcode) {
   case ISD::Constant: {
     assert(VT == Subtarget->getXLenVT() && "Unexpected VT!");

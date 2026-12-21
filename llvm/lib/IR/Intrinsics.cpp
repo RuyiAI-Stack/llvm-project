@@ -953,6 +953,10 @@ checkElementConstraint(Type *Ty,
   using namespace Intrinsic;
 
   Type *EltTy = Ty->getScalarType();
+  auto CheckTargetExtType = [EltTy](StringRef Kind) {
+    auto *ExtTy = dyn_cast<TargetExtType>(EltTy);
+    return std::pair{ExtTy && ExtTy->getName() == Kind, Kind};
+  };
   switch (EC) {
   case IITDescriptor::EC_None:
     return {true, "value"};
@@ -963,12 +967,17 @@ checkElementConstraint(Type *Ty,
   case IITDescriptor::EC_Pointer:
     return {EltTy->isPointerTy(), "pointer"};
   case IITDescriptor::EC_RISCVZttMatrix:
-  case IITDescriptor::EC_RISCVZttAccumulator: {
-    StringRef Kind = EC == IITDescriptor::EC_RISCVZttMatrix ? "riscv.ztt.matrix"
-                                                            : "riscv.ztt.acc";
-    auto *ExtTy = dyn_cast<TargetExtType>(EltTy);
-    return {ExtTy && ExtTy->getName() == Kind, Kind};
-  }
+    return CheckTargetExtType("riscv.ztt.matrix");
+  case IITDescriptor::EC_RISCVZttAccumulator:
+    return CheckTargetExtType("riscv.ztt.acc");
+  case IITDescriptor::EC_RISCVBDLAMEMatrix:
+    return CheckTargetExtType("riscv.bdlame.matrix");
+  case IITDescriptor::EC_RISCVBDLAMEAccumulator:
+    return CheckTargetExtType("riscv.bdlame.acc");
+  case IITDescriptor::EC_RISCVBDLAMEMDescriptor:
+    return CheckTargetExtType("riscv.bdlame.md");
+  case IITDescriptor::EC_RISCVBDLAMEADescriptor:
+    return CheckTargetExtType("riscv.bdlame.ad");
   }
   llvm_unreachable("invalid element constraint");
 }
