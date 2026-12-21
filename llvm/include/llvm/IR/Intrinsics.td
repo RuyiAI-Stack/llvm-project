@@ -295,6 +295,11 @@ def AnyKindElementConstraint {
   // Match the named RISC-V ZTT target extension types.
   int RISCVZttMatrix = 4;
   int RISCVZttAccumulator = 5;
+  // Match the independent BDLAME target extension types.
+  int RISCVBDLAMEMatrix = 6;
+  int RISCVBDLAMEAccumulator = 7;
+  int RISCVBDLAMEMDescriptor = 8;
+  int RISCVBDLAMEADescriptor = 9;
 }
 
 // Intrinsic argument kinds. The current IIT representation encodes overload
@@ -669,6 +674,19 @@ def llvm_any_ztt_matrix_ty : LLVMAnyType<Any,
 def llvm_any_ztt_acc_ty : LLVMAnyType<Any,
     AnyKindVectorConstraint.Scalar,
     AnyKindElementConstraint.RISCVZttAccumulator>;
+
+// BDLAME matrix and accumulator values use distinct overload constraints.
+def llvm_any_bdlame_m_ty : LLVMAnyType<Any,
+    AnyKindVectorConstraint.Scalar, AnyKindElementConstraint.RISCVBDLAMEMatrix>;
+def llvm_any_bdlame_acc_ty : LLVMAnyType<Any,
+    AnyKindVectorConstraint.Scalar,
+    AnyKindElementConstraint.RISCVBDLAMEAccumulator>;
+def llvm_any_bdlame_md_ty : LLVMAnyType<Any,
+    AnyKindVectorConstraint.Scalar,
+    AnyKindElementConstraint.RISCVBDLAMEMDescriptor>;
+def llvm_any_bdlame_ad_ty : LLVMAnyType<Any,
+    AnyKindVectorConstraint.Scalar,
+    AnyKindElementConstraint.RISCVBDLAMEADescriptor>;
 
 def llvm_i1_ty         : LLVMType<i1>;
 def llvm_i8_ty         : LLVMType<i8>;
