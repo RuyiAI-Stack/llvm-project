@@ -229,6 +229,12 @@ class RISCVAsmParser : public MCTargetAsmParser {
   ParseStatus parseVTypeI(OperandVector &Operands);
   ParseStatus parseMaskReg(OperandVector &Operands);
   ParseStatus parseMatrixReg(OperandVector &Operands);
+  ParseStatus parseBDLAMERegister(OperandVector &Operands, StringRef Prefix,
+                                  MCRegister FirstReg);
+  ParseStatus parseBDLAMEMReg(OperandVector &Operands);
+  ParseStatus parseBDLAMEAccReg(OperandVector &Operands);
+  ParseStatus parseBDLAMEMdReg(OperandVector &Operands);
+  ParseStatus parseBDLAMEAdReg(OperandVector &Operands);
   ParseStatus parseVScaleReg(OperandVector &Operands);
   ParseStatus parseTileLambda(OperandVector &Operands);
   ParseStatus parseInsnDirectiveOpcode(OperandVector &Operands);
@@ -557,6 +563,23 @@ public:
            !STI.hasFeature(RISCV::FeatureStdExtF);
   }
 
+  bool isBDLAMEMRegAsm() const {
+    return isReg() &&
+           getRISCVMCRegisterClass(RISCV::BDLAMEMRegRegClassID).contains(Reg);
+  }
+  bool isBDLAMEAccRegAsm() const {
+    return isReg() &&
+           getRISCVMCRegisterClass(RISCV::BDLAMEAccRegRegClassID).contains(Reg);
+  }
+  bool isBDLAMEMdRegAsm() const {
+    return isReg() &&
+           getRISCVMCRegisterClass(RISCV::BDLAMEMdRegRegClassID).contains(Reg);
+  }
+  bool isBDLAMEAdRegAsm() const {
+    return isReg() &&
+           getRISCVMCRegisterClass(RISCV::BDLAMEAdRegRegClassID).contains(Reg);
+  }
+
   static bool evaluateConstantExpr(const MCExpr *Expr, int64_t &Imm) {
     if (auto CE = dyn_cast<MCConstantExpr>(Expr)) {
       Imm = CE->getValue();
@@ -687,6 +710,10 @@ public:
 
   bool isTileLambda() const {
     return isUImmPred([](int64_t Imm) { return Imm && isUInt<3>(Imm); });
+  }
+
+  bool isBDLAMEGroupMode() const {
+    return isUImmPred([](int64_t Imm) { return Imm == 0 || Imm == 2; });
   }
 
   /// Return true if the operand is a valid for the fence instruction e.g.
@@ -2085,6 +2112,18 @@ ParseStatus RISCVAsmParser::parseCSRSystemRegister(OperandVector &Operands) {
     const auto *SysReg = RISCVSysReg::lookupSysRegByName(Identifier);
 
     if (SysReg) {
+      const auto &FeatureBits = getSTI().getFeatureBits();
+      if (!SysReg->haveRequiredFeatures(FeatureBits)) {
+        // Different extensions can define the same name and encoding.
+        auto Range = RISCVSysReg::lookupSysRegByEncoding(SysReg->Encoding);
+        auto Enabled = llvm::find_if(Range, [&](const auto &Reg) {
+          return Reg.Name == SysReg->Name &&
+                 Reg.haveRequiredFeatures(FeatureBits);
+        });
+        if (Enabled != Range.end())
+          SysReg = &*Enabled;
+      }
+
       if (SysReg->IsDeprecatedName) {
         // Lookup the undeprecated name.
         auto Range = RISCVSysReg::lookupSysRegByEncoding(SysReg->Encoding);
@@ -2097,7 +2136,6 @@ ParseStatus RISCVAsmParser::parseCSRSystemRegister(OperandVector &Operands) {
       }
 
       // Accept a named Sys Reg if the required features are present.
-      const auto &FeatureBits = getSTI().getFeatureBits();
       const auto &AllFeatures = getSTI().getAllProcessorFeatures();
       if (!SysReg->haveRequiredFeatures(FeatureBits)) {
         const auto *Feature =
@@ -2646,6 +2684,41 @@ ParseStatus RISCVAsmParser::parseMatrixReg(OperandVector &Operands) {
   return ParseStatus::Success;
 }
 
+ParseStatus RISCVAsmParser::parseBDLAMERegister(OperandVector &Operands,
+                                                StringRef Prefix,
+                                                MCRegister FirstReg) {
+  // The matcher also invokes custom parsers for disabled extensions.
+  if (!getSTI().hasFeature(RISCV::FeatureVendorXBDLAME) ||
+      getTok().isNot(AsmToken::Identifier))
+    return ParseStatus::NoMatch;
+
+  StringRef Name = getTok().getIdentifier();
+  if (!Name.consume_front(Prefix) || Name.size() != 1 || Name[0] < '0' ||
+      Name[0] > '7')
+    return ParseStatus::NoMatch;
+
+  Operands.push_back(RISCVOperand::createReg(FirstReg + (Name[0] - '0'),
+                                             getLoc(), getTok().getEndLoc()));
+  Lex();
+  return ParseStatus::Success;
+}
+
+ParseStatus RISCVAsmParser::parseBDLAMEMReg(OperandVector &Operands) {
+  return parseBDLAMERegister(Operands, "m", RISCV::BDLAMEM0);
+}
+
+ParseStatus RISCVAsmParser::parseBDLAMEAccReg(OperandVector &Operands) {
+  return parseBDLAMERegister(Operands, "acc", RISCV::BDLAMEACC0);
+}
+
+ParseStatus RISCVAsmParser::parseBDLAMEMdReg(OperandVector &Operands) {
+  return parseBDLAMERegister(Operands, "m", RISCV::BDLAME_MD0);
+}
+
+ParseStatus RISCVAsmParser::parseBDLAMEAdReg(OperandVector &Operands) {
+  return parseBDLAMERegister(Operands, "ad", RISCV::BDLAME_AD0);
+}
+
 ParseStatus RISCVAsmParser::parseVScaleReg(OperandVector &Operands) {
   if (getLexer().isNot(AsmToken::Identifier))
     return ParseStatus::NoMatch;
@@ -3042,6 +3115,21 @@ ParseStatus RISCVAsmParser::parseZcmpStackAdj(OperandVector &Operands,
 /// information, adding to Operands. If operand was parsed, returns false, else
 /// true.
 bool RISCVAsmParser::parseOperand(OperandVector &Operands, StringRef Mnemonic) {
+  // BDLAME memory operands end in a role after `mr, (rs1), rs2`.
+  if (getSTI().hasFeature(RISCV::FeatureVendorXBDLAME) &&
+      Operands.size() == 6 && getTok().is(AsmToken::Identifier) &&
+      (Mnemonic == "mls.st" || Mnemonic == "mss.st" || Mnemonic == "mss.tst" ||
+       Mnemonic == "mlfactor.mx" || Mnemonic == "mlfactor.nv" ||
+       Mnemonic == "mlsparse")) {
+    StringRef Role = getTok().getIdentifier();
+    if (Role == "A" || Role == "B" || Role == "C") {
+      SMLoc Loc = getLoc();
+      Operands.push_back(RISCVOperand::createToken(Role, Loc));
+      Lex();
+      return false;
+    }
+  }
+
   // Check if the current operand has a custom associated parser, if so, try to
   // custom parse the operand, or fallback to the general approach.
   ParseStatus Result =
