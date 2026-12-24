@@ -103,12 +103,12 @@ define void @zames_prera_whole_no_cfg(ptr %src, ptr %dst) {
 ; CHECK-LABEL: name: zames_prera_whole_no_cfg
 ; CHECK-NOT:   ADDI
 ; CHECK-NOT:   PSEUDO
-; CHECK:       XSAI_ZAMES_MLA_WHOLE
-; CHECK:       XSAI_ZAMES_MLB_WHOLE
-; CHECK:       XSAI_ZAMES_MLC_WHOLE
-; CHECK:       XSAI_ZAMES_MSA_WHOLE
-; CHECK:       XSAI_ZAMES_MSB_WHOLE
-; CHECK:       XSAI_ZAMES_MSC_WHOLE
+; CHECK:       XSAI_ZAMES_MLA {{.*}}$x0
+; CHECK:       XSAI_ZAMES_MLB {{.*}}$x0
+; CHECK:       XSAI_ZAMES_MLC {{.*}}$x0
+; CHECK:       XSAI_ZAMES_MSA {{.*}}$x0
+; CHECK:       XSAI_ZAMES_MSB {{.*}}$x0
+; CHECK:       XSAI_ZAMES_MSC {{.*}}$x0
   %a = call target("riscv.xsai.zames.tile.int8") @llvm.riscv.xsai.zames.mla.whole.triscv.xsai.zames.tile.int8t(ptr %src)
   %b = call target("riscv.xsai.zames.tile.int8") @llvm.riscv.xsai.zames.mlb.whole.triscv.xsai.zames.tile.int8t(ptr %src)
   %c = call target("riscv.xsai.zames.tile.int32") @llvm.riscv.xsai.zames.mlc.whole.triscv.xsai.zames.tile.int32t(ptr %src)

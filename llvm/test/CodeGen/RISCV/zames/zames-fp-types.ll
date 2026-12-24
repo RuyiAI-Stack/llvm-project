@@ -334,16 +334,16 @@ define void @zames_fp16_bf16_ab_ls(ptr %src, ptr %dst, i64 %s) {
 ; does not read the type config, so no msetcfg is emitted for them.
 define void @zames_fp_whole(ptr %src, ptr %dst) {
 ; ISEL-LABEL: name: zames_fp_whole
-; ISEL: XSAI_ZAMES_MLA_WHOLE
-; ISEL: XSAI_ZAMES_MSA_WHOLE
-; ISEL: XSAI_ZAMES_MLB_WHOLE
-; ISEL: XSAI_ZAMES_MSB_WHOLE
-; ISEL: XSAI_ZAMES_MLA_WHOLE
-; ISEL: XSAI_ZAMES_MSA_WHOLE
-; ISEL: XSAI_ZAMES_MLB_WHOLE
-; ISEL: XSAI_ZAMES_MSB_WHOLE
-; ISEL: XSAI_ZAMES_MLC_WHOLE
-; ISEL: XSAI_ZAMES_MSC_WHOLE
+; ISEL: XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: XSAI_ZAMES_MSA {{.*}}$x0
+; ISEL: XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: XSAI_ZAMES_MSB {{.*}}$x0
+; ISEL: XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: XSAI_ZAMES_MSA {{.*}}$x0
+; ISEL: XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: XSAI_ZAMES_MSB {{.*}}$x0
+; ISEL: XSAI_ZAMES_MLC {{.*}}$x0
+; ISEL: XSAI_ZAMES_MSC {{.*}}$x0
 ; OBJ-LABEL: <zames_fp_whole>:
 ; OBJ-NOT: msetcfg
 ; OBJ: mla.whole{{[ \t]}}
@@ -441,29 +441,29 @@ define void @zames_fp_mzero(ptr %dst) {
 ; one msetcfg per physical matrix operand.
 define void @zames_fp_mmacc(ptr %src, ptr %src2, ptr %dst) {
 ; ISEL-LABEL: name: zames_fp_mmacc
-; ISEL: %[[A1:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA_WHOLE
-; ISEL: %[[B1:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB_WHOLE
-; ISEL: %[[C1:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC_WHOLE
+; ISEL: %[[A1:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: %[[B1:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: %[[C1:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC {{.*}}$x0
 ; ISEL: PSEUDO_XSAI_ZAMES_MMACC_I8_I32_PRE %[[C1]], {{.*}}%[[B1]], {{.*}}%[[A1]]{{$}}
-; ISEL: %[[A2:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA_WHOLE
-; ISEL: %[[B2:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB_WHOLE
-; ISEL: %[[C2:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC_WHOLE
+; ISEL: %[[A2:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: %[[B2:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: %[[C2:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC {{.*}}$x0
 ; ISEL: PSEUDO_XSAI_ZAMES_MMACC_I8_F32_PRE %[[C2]], {{.*}}%[[B2]], {{.*}}%[[A2]]{{$}}
-; ISEL: %[[A3:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA_WHOLE
-; ISEL: %[[B3:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB_WHOLE
-; ISEL: %[[C3:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC_WHOLE
+; ISEL: %[[A3:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: %[[B3:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: %[[C3:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC {{.*}}$x0
 ; ISEL: PSEUDO_XSAI_ZAMES_MMACC_FP8E4_F32_PRE %[[C3]], {{.*}}%[[B3]], {{.*}}%[[A3]]{{$}}
-; ISEL: %[[A4:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA_WHOLE
-; ISEL: %[[B4:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB_WHOLE
-; ISEL: %[[C4:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC_WHOLE
+; ISEL: %[[A4:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: %[[B4:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: %[[C4:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC {{.*}}$x0
 ; ISEL: PSEUDO_XSAI_ZAMES_MMACC_FP8E5_F32_PRE %[[C4]], {{.*}}%[[B4]], {{.*}}%[[A4]]{{$}}
-; ISEL: %[[A5:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA_WHOLE
-; ISEL: %[[B5:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB_WHOLE
-; ISEL: %[[C5:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC_WHOLE
+; ISEL: %[[A5:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: %[[B5:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: %[[C5:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC {{.*}}$x0
 ; ISEL: PSEUDO_XSAI_ZAMES_MMACC_F16_F32_PRE %[[C5]], {{.*}}%[[B5]], {{.*}}%[[A5]]{{$}}
-; ISEL: %[[A6:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA_WHOLE
-; ISEL: %[[B6:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB_WHOLE
-; ISEL: %[[C6:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC_WHOLE
+; ISEL: %[[A6:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLA {{.*}}$x0
+; ISEL: %[[B6:[0-9]+]]:xsai_zames_tilereg = XSAI_ZAMES_MLB {{.*}}$x0
+; ISEL: %[[C6:[0-9]+]]:xsai_zames_accreg = XSAI_ZAMES_MLC {{.*}}$x0
 ; ISEL: PSEUDO_XSAI_ZAMES_MMACC_BF16_F32_PRE %[[C6]], {{.*}}%[[B6]], {{.*}}%[[A6]]{{$}}
 ; PRERA-LABEL: name: zames_fp_mmacc
 ; PRERA: %[[CC:[0-9]+]]:gpr = ADDI $x0, 4
