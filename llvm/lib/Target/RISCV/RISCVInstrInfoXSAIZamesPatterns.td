@@ -35,63 +35,63 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 1,
     mayStore = 0, isCodeGenOnly = 1 in {
   def PSEUDO_XSAI_ZAMES_MLA_A_I8_PRE
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
+               (ins BasePtrZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLB_B_I8_PRE
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
+               (ins BasePtrZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLBT_B_I8_PRE
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins BasePtrZeroOffset:$rs1, GPR:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLAT_A_I8_PRE
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins BasePtrZeroOffset:$rs1, GPR:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLC_C_I32_PRE
       : Pseudo<(outs XSAI_ZAMES_AccReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
+               (ins BasePtrZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MLCT_C_I32_PRE
       : Pseudo<(outs XSAI_ZAMES_AccReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins BasePtrZeroOffset:$rs1, GPR:$rs2), []> {
     let Size = 12;
   }
 
   def PSEUDO_XSAI_ZAMES_MLA_A_I8
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
+               (ins BasePtrZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLB_B_I8
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
+               (ins BasePtrZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLBT_B_I8
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+               (ins BasePtrZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLAT_A_I8
       : Pseudo<(outs XSAI_ZAMES_TileReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+               (ins BasePtrZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLC_C_I32
       : Pseudo<(outs XSAI_ZAMES_AccReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
+               (ins BasePtrZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MLCT_C_I32
       : Pseudo<(outs XSAI_ZAMES_AccReg:$md),
-               (ins GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
+               (ins BasePtrZeroOffset:$rs1, GPR:$rs2, GPR:$cfg), []> {
     let Size = 8;
   }
 }
@@ -125,68 +125,68 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 1, mayLoad = 0,
     mayStore = 1, isCodeGenOnly = 1 in {
   def PSEUDO_XSAI_ZAMES_MSC_C_I32_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
+               (ins XSAI_ZAMES_AccReg:$md, BasePtrZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSA_A_I8_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSAT_A_I8_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPR:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSB_B_I8_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2), []> {
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPRNoX0:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSBT_B_I8_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPR:$rs2), []> {
     let Size = 12;
   }
   def PSEUDO_XSAI_ZAMES_MSCT_C_I32_PRE
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2), []> {
+               (ins XSAI_ZAMES_AccReg:$md, BasePtrZeroOffset:$rs1, GPR:$rs2), []> {
     let Size = 12;
   }
 
   def PSEUDO_XSAI_ZAMES_MSC_C_I32
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_AccReg:$md, BasePtrZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MSA_A_I8
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MSAT_A_I8
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MSB_B_I8
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPRNoX0:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MSBT_B_I8
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
   def PSEUDO_XSAI_ZAMES_MSCT_C_I32
       : Pseudo<(outs),
-               (ins XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
+               (ins XSAI_ZAMES_AccReg:$md, BasePtrZeroOffset:$rs1, GPR:$rs2, GPR:$cfg),
                []> {
     let Size = 8;
   }
@@ -199,21 +199,21 @@ class PatXSAI_ZAMES_SetTileReg<SDPatternOperator OpNode, Instruction Inst>
 // the PSEUDO_XSAI_ZAMES_<OP>_<ROLE>_<TYPE> names so every instance stays
 // reachable from the pre-RA and late C++ expansion switches.
 class XSAI_ZAMES_LdPseudoPRE<RegisterClass RC, RegisterClass Stride = GPR>
-    : Pseudo<(outs RC:$md), (ins GPRMemZeroOffset:$rs1, Stride:$rs2), []> {
+    : Pseudo<(outs RC:$md), (ins BasePtrZeroOffset:$rs1, Stride:$rs2), []> {
   let Size = 12;
 }
 class XSAI_ZAMES_LdPseudoCFG<RegisterClass RC, RegisterClass Stride = GPR>
     : Pseudo<(outs RC:$md),
-             (ins GPRMemZeroOffset:$rs1, Stride:$rs2, GPR:$cfg), []> {
+             (ins BasePtrZeroOffset:$rs1, Stride:$rs2, GPR:$cfg), []> {
   let Size = 8;
 }
 class XSAI_ZAMES_StPseudoPRE<RegisterClass RC, RegisterClass Stride = GPR>
-    : Pseudo<(outs), (ins RC:$md, GPRMemZeroOffset:$rs1, Stride:$rs2), []> {
+    : Pseudo<(outs), (ins RC:$md, BasePtrZeroOffset:$rs1, Stride:$rs2), []> {
   let Size = 12;
 }
 class XSAI_ZAMES_StPseudoCFG<RegisterClass RC, RegisterClass Stride = GPR>
     : Pseudo<(outs),
-             (ins RC:$md, GPRMemZeroOffset:$rs1, Stride:$rs2, GPR:$cfg), []> {
+             (ins RC:$md, BasePtrZeroOffset:$rs1, Stride:$rs2, GPR:$cfg), []> {
   let Size = 8;
 }
 class XSAI_ZAMES_MZeroPseudoPRE<RegisterClass RC>
@@ -353,23 +353,23 @@ let Predicates = [HasStdExtZames, IsRV64], hasSideEffects = 0, mayLoad = 0, mayS
 }
 
 class PatXSAI_ZAMES_Load<SDPatternOperator OpNode, Instruction Inst, ValueType RetTy>
-    : Pat<(RetTy (OpNode GPRMemZeroOffset:$rs1, GPR:$rs2)),
-          (Inst GPRMemZeroOffset:$rs1, GPR:$rs2)>;
+    : Pat<(RetTy (OpNode BasePtrZeroOffset:$rs1, GPR:$rs2)),
+          (Inst BasePtrZeroOffset:$rs1, GPR:$rs2)>;
 
 class PatXSAI_ZAMES_Store<SDPatternOperator OpNode, Instruction Inst,
                     RegisterClass Reg, ValueType RegTy>
-    : Pat<(OpNode (RegTy Reg:$md), GPRMemZeroOffset:$rs1, GPR:$rs2),
-          (Inst (RegTy Reg:$md), GPRMemZeroOffset:$rs1, GPR:$rs2)>;
+    : Pat<(OpNode (RegTy Reg:$md), BasePtrZeroOffset:$rs1, GPR:$rs2),
+          (Inst (RegTy Reg:$md), BasePtrZeroOffset:$rs1, GPR:$rs2)>;
 
 class PatXSAI_ZAMES_WholeLoad<SDPatternOperator OpNode, Instruction Inst,
                         ValueType RetTy>
-    : Pat<(RetTy (OpNode GPRMemZeroOffset:$rs1)),
-          (Inst GPRMemZeroOffset:$rs1, (XLenVT X0))>;
+    : Pat<(RetTy (OpNode BasePtrZeroOffset:$rs1)),
+          (Inst BasePtrZeroOffset:$rs1, (XLenVT X0))>;
 
 class PatXSAI_ZAMES_WholeStore<SDPatternOperator OpNode, Instruction Inst,
                          RegisterClass Reg, ValueType RegTy>
-    : Pat<(OpNode (RegTy Reg:$md), GPRMemZeroOffset:$rs1),
-          (Inst (RegTy Reg:$md), GPRMemZeroOffset:$rs1, (XLenVT X0))>;
+    : Pat<(OpNode (RegTy Reg:$md), BasePtrZeroOffset:$rs1),
+          (Inst (RegTy Reg:$md), BasePtrZeroOffset:$rs1, (XLenVT X0))>;
 
 let Predicates = [HasStdExtZames, IsRV64] in {
   def : Pat<(int_riscv_xsai_zames_msettilemi xsai_zames_tuimm10:$imm),
