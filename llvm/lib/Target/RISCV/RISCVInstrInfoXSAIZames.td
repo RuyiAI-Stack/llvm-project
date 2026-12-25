@@ -162,22 +162,22 @@ let Predicates = [HasStdExtZames], hasSideEffects = 1, mayLoad = 0,
 let Predicates = [HasStdExtZames], hasSideEffects = 1, mayLoad = 1,
     mayStore = 0 in {
   def XSAI_ZAMES_MLA : XSAI_ZAMES_InstLoadStore<0b0000, 0b0, (outs XSAI_ZAMES_TileReg:$md),
-                                     (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                     (ins BasePtrZeroOffset:$rs1, GPR:$rs2),
                                      "mla">;
   def XSAI_ZAMES_MLB : XSAI_ZAMES_InstLoadStore<0b0001, 0b0, (outs XSAI_ZAMES_TileReg:$md),
-                                     (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                     (ins BasePtrZeroOffset:$rs1, GPR:$rs2),
                                      "mlb">;
   def XSAI_ZAMES_MLC : XSAI_ZAMES_InstLoadStore<0b0010, 0b0, (outs XSAI_ZAMES_AccReg:$md),
-                                     (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                     (ins BasePtrZeroOffset:$rs1, GPR:$rs2),
                                      "mlc">;
   def XSAI_ZAMES_MLBT : XSAI_ZAMES_InstLoadStore<0b0101, 0b0, (outs XSAI_ZAMES_TileReg:$md),
-                                      (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                      (ins BasePtrZeroOffset:$rs1, GPR:$rs2),
                                       "mlbt">;
   def XSAI_ZAMES_MLAT : XSAI_ZAMES_InstLoadStore<0b0100, 0b0, (outs XSAI_ZAMES_TileReg:$md),
-                                      (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                      (ins BasePtrZeroOffset:$rs1, GPR:$rs2),
                                       "mlat">;
   def XSAI_ZAMES_MLCT : XSAI_ZAMES_InstLoadStore<0b0110, 0b0, (outs XSAI_ZAMES_AccReg:$md),
-                                      (ins GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                      (ins BasePtrZeroOffset:$rs1, GPR:$rs2),
                                       "mlct">;
 }
 
@@ -185,27 +185,27 @@ let Predicates = [HasStdExtZames], hasSideEffects = 1, mayLoad = 0,
     mayStore = 1 in {
   def XSAI_ZAMES_MSC : XSAI_ZAMES_InstLoadStore<0b0010, 0b1, (outs),
                                      (ins XSAI_ZAMES_AccReg:$md,
-                                          GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                          BasePtrZeroOffset:$rs1, GPR:$rs2),
                                      "msc">;
   def XSAI_ZAMES_MSA : XSAI_ZAMES_InstLoadStore<0b0000, 0b1, (outs),
                                      (ins XSAI_ZAMES_TileReg:$md,
-                                          GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                          BasePtrZeroOffset:$rs1, GPR:$rs2),
                                      "msa">;
   def XSAI_ZAMES_MSB : XSAI_ZAMES_InstLoadStore<0b0001, 0b1, (outs),
                                      (ins XSAI_ZAMES_TileReg:$md,
-                                          GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                          BasePtrZeroOffset:$rs1, GPR:$rs2),
                                      "msb">;
   def XSAI_ZAMES_MSAT : XSAI_ZAMES_InstLoadStore<0b0100, 0b1, (outs),
                                       (ins XSAI_ZAMES_TileReg:$md,
-                                           GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                           BasePtrZeroOffset:$rs1, GPR:$rs2),
                                       "msat">;
   def XSAI_ZAMES_MSBT : XSAI_ZAMES_InstLoadStore<0b0101, 0b1, (outs),
                                       (ins XSAI_ZAMES_TileReg:$md,
-                                           GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                           BasePtrZeroOffset:$rs1, GPR:$rs2),
                                       "msbt">;
   def XSAI_ZAMES_MSCT : XSAI_ZAMES_InstLoadStore<0b0110, 0b1, (outs),
                                       (ins XSAI_ZAMES_AccReg:$md,
-                                           GPRMemZeroOffset:$rs1, GPR:$rs2),
+                                           BasePtrZeroOffset:$rs1, GPR:$rs2),
                                       "msct">;
 }
 
@@ -213,12 +213,12 @@ let Predicates = [HasStdExtZames] in {
   foreach op = ["mla", "mlb", "msa", "msb"] in {
     def : InstAlias<op # ".whole $md, $rs1",
                     (!cast<Instruction>("XSAI_ZAMES_" # !toupper(op))
-                     XSAI_ZAMES_TileReg:$md, GPRMemZeroOffset:$rs1, X0)>;
+                     XSAI_ZAMES_TileReg:$md, BasePtrZeroOffset:$rs1, X0)>;
   }
   foreach op = ["mlc", "msc"] in {
     def : InstAlias<op # ".whole $md, $rs1",
                     (!cast<Instruction>("XSAI_ZAMES_" # !toupper(op))
-                     XSAI_ZAMES_AccReg:$md, GPRMemZeroOffset:$rs1, X0)>;
+                     XSAI_ZAMES_AccReg:$md, BasePtrZeroOffset:$rs1, X0)>;
   }
 }
 
