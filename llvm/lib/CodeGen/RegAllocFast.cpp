@@ -288,6 +288,10 @@ private:
   /// same virtual register.
   SmallDenseSet<MCRegUnit, 4> TiedSubRegUnits;
 
+  /// Operand indices on a BUNDLE header whose bundled child definitions are
+  /// early-clobber.
+  SmallDenseSet<unsigned, 4> BundledEarlyClobberOps;
+
   SmallVector<unsigned, 8> DefOperandIndexes;
 
   /// Set if an error assignment was used for a def in the current instruction.
@@ -373,6 +377,7 @@ private:
                             Register Reg) const;
 
   void findAndSortDefOperandIndexes(const MachineInstr &MI);
+  bool isLiveThroughDef(const MachineInstr &MI, const MachineOperand &MO) const;
 
   void allocateInstruction(MachineInstr &MI);
   void handleDebugValue(MachineInstr &MI);
@@ -1257,6 +1262,22 @@ void RegAllocFastImpl::defineVirtReg(MachineInstr &MI, MachineOperand &MO,
   }
   if (MI.getOpcode() == TargetOpcode::BUNDLE) {
     BundleVirtRegsMap[VirtReg] = *LRI;
+    for (auto BundledMI = std::next(MI.getIterator());
+         BundledMI != MI.getParent()->instr_end() &&
+         BundledMI->isBundledWithPred();
+         ++BundledMI) {
+      for (const MachineOperand &BMO : BundledMI->all_defs()) {
+        if (BMO.getReg() == VirtReg && BMO.getSubReg() && BMO.isTied()) {
+          const MachineOperand &TiedMO = getTiedOperand(*BundledMI, BMO);
+          if (TiedMO.readsReg() && !TiedMO.isInternalRead() &&
+              TiedMO.getReg() == VirtReg) {
+            MCRegister SubReg = TRI->getSubReg(PhysReg, BMO.getSubReg());
+            for (MCRegUnit Unit : TRI->regunits(SubReg))
+              TiedSubRegUnits.insert(Unit);
+          }
+        }
+      }
+    }
   }
   markRegUsedInInstr(PhysReg);
   if (MO.getSubReg() && MO.isTied()) {
@@ -1574,10 +1595,31 @@ void RegAllocFastImpl::addRegClassDefCounts(
 
 /// Early clobber, partial def, or tied to a use that carries a value: the
 /// register is occupied while the uses are read.
-static bool isLiveThroughDef(const MachineInstr &MI, const MachineOperand &MO) {
+bool RegAllocFastImpl::isLiveThroughDef(const MachineInstr &MI,
+                                        const MachineOperand &MO) const {
   assert(MO.isDef() && "expected def operand");
-  if (MO.isEarlyClobber() || MO.readsReg())
+  if (MO.isEarlyClobber() || MO.readsReg() ||
+      BundledEarlyClobberOps.contains(MI.getOperandNo(&MO)))
     return true;
+  if (MI.getOpcode() == TargetOpcode::BUNDLE && MO.getReg().isVirtual()) {
+    Register VirtReg = MO.getReg();
+    for (auto BundledMI = std::next(MI.getIterator());
+         BundledMI != MI.getParent()->instr_end() &&
+         BundledMI->isBundledWithPred();
+         ++BundledMI) {
+      for (const MachineOperand &BMO : BundledMI->all_defs()) {
+        if (BMO.getReg() != VirtReg)
+          continue;
+        if (BMO.readsReg())
+          return true;
+        if (BMO.isTied()) {
+          const MachineOperand &TiedMO = getTiedOperand(*BundledMI, BMO);
+          if (TiedMO.readsReg() && !TiedMO.isInternalRead())
+            return true;
+        }
+      }
+    }
+  }
   return MO.isTied() &&
          !MI.getOperand(MI.findTiedOperandIdx(MI.getOperandNo(&MO))).isUndef();
 }
@@ -1678,6 +1720,7 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
   RegMasks.clear();
   LiveDefRegs.clear();
   TiedSubRegUnits.clear();
+  BundledEarlyClobberOps.clear();
   BundleVirtRegsMap.clear();
   assert(PendingImplicitOps.empty() && "implicit operands not added");
 
@@ -1700,6 +1743,20 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
           HasVRegDef = true;
           if (MO.isEarlyClobber())
             HasEarlyClobber = true;
+          if (MI.getOpcode() == TargetOpcode::BUNDLE) {
+            for (auto BundledMI = std::next(MI.getIterator());
+                 BundledMI != MI.getParent()->instr_end() &&
+                 BundledMI->isBundledWithPred();
+                 ++BundledMI) {
+              if (any_of(BundledMI->all_defs(), [&](const MachineOperand &BMO) {
+                    return BMO.getReg() == Reg && BMO.isEarlyClobber();
+                  })) {
+                BundledEarlyClobberOps.insert(MI.getOperandNo(&MO));
+                HasEarlyClobber = true;
+                break;
+              }
+            }
+          }
           if (LowerTiedOps && MO.isTied())
             HasTiedDef = true;
           if (isLiveThroughDef(MI, MO))
@@ -1712,6 +1769,23 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
             bool displacedAny = definePhysReg(MI, Reg);
             if (MO.isEarlyClobber())
               HasEarlyClobber = true;
+            if (MI.getOpcode() == TargetOpcode::BUNDLE) {
+              for (auto BundledMI = std::next(MI.getIterator());
+                   BundledMI != MI.getParent()->instr_end() &&
+                   BundledMI->isBundledWithPred();
+                   ++BundledMI) {
+                if (any_of(BundledMI->all_defs(),
+                           [&](const MachineOperand &BMO) {
+                             return BMO.isEarlyClobber() &&
+                                    BMO.getReg().isPhysical() &&
+                                    TRI->regsOverlap(BMO.getReg(), Reg);
+                           })) {
+                  BundledEarlyClobberOps.insert(MI.getOperandNo(&MO));
+                  HasEarlyClobber = true;
+                  break;
+                }
+              }
+            }
             if (!displacedAny)
               MO.setIsDead(true);
             if (!MO.isDead())
@@ -1878,7 +1952,8 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
   // use.
   if (HasEarlyClobber) {
     for (MachineOperand &MO : reverse(MI.all_defs())) {
-      if (!MO.isEarlyClobber())
+      if (!MO.isEarlyClobber() &&
+          !BundledEarlyClobberOps.contains(MI.getOperandNo(&MO)))
         continue;
       assert(!MO.getSubReg() && "should be already handled in def processing");
 
@@ -1897,8 +1972,15 @@ void RegAllocFastImpl::allocateInstruction(MachineInstr &MI) {
       // apply before the use. But in practice we consider the use to
       // happen before the early clobber now. Don't free the early clobber
       // register in this case.
-      if (MI.readsRegister(Reg, TRI))
+      if (BundledEarlyClobberOps.contains(MI.getOperandNo(&MO))) {
+        if (any_of(MI.all_uses(), [&](const MachineOperand &UMO) {
+              return UMO.readsReg() && UMO.getReg() &&
+                     TRI->regsOverlap(UMO.getReg(), Reg);
+            }))
+          continue;
+      } else if (MI.readsRegister(Reg, TRI)) {
         continue;
+      }
 
       freePhysReg(Reg);
     }
@@ -1972,6 +2054,10 @@ void RegAllocFastImpl::handleBundle(MachineInstr &MI) {
       assert(DI != BundleVirtRegsMap.end() && "Unassigned virtual register");
 
       setPhysReg(MO, DI->second);
+      // Bundled instructions are not visited by allocateInstruction(), which
+      // normally clears the subregister marker left on physical defs.
+      if (MO.isDef())
+        MO.setSubReg(0);
     }
 
     ++BundledMI;

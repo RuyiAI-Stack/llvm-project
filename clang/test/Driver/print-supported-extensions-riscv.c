@@ -286,6 +286,8 @@
 // CHECK-NEXT:     xtheadmred           0.5       'XTHeadMRED' (T-Head AME matrix reduction extension)
 // CHECK-NEXT:     xtheadsync           1.0       'XTHeadSync' (T-Head multicore synchronization instructions)
 // CHECK-NEXT:     xtheadvdot           1.0       'XTHeadVdot' (T-Head Vector Extensions for Dot)
+// CHECK-NEXT:     xtttensixbh          1.0       'XTTTensixBH' (Tenstorrent Blackhole Tensix instructions)
+// CHECK-NEXT:     xtttensixwh          1.0       'XTTTensixWH' (Tenstorrent Wormhole Tensix instructions)
 // CHECK-NEXT:     xwchc                2.2       'Xwchc' (WCH/QingKe additional compressed opcodes)
 // CHECK-NEXT:     xxiangshaname        1.0       'XXiangShanAME' (OpenXiangShan Advanced Matrix Extension)
 // CHECK-EMPTY:

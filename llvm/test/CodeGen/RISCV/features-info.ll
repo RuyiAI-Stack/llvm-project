@@ -349,6 +349,8 @@
 ; CHECK-NEXT:   xtheadmred                       - 'XTHeadMRED' (T-Head AME matrix reduction extension).
 ; CHECK-NEXT:   xtheadsync                       - 'XTHeadSync' (T-Head multicore synchronization instructions).
 ; CHECK-NEXT:   xtheadvdot                       - 'XTHeadVdot' (T-Head Vector Extensions for Dot).
+; CHECK-NEXT:   xtttensixbh                      - 'XTTTensixBH' (Tenstorrent Blackhole Tensix instructions).
+; CHECK-NEXT:   xtttensixwh                      - 'XTTTensixWH' (Tenstorrent Wormhole Tensix instructions).
 ; CHECK-NEXT:   xwchc                            - 'Xwchc' (WCH/QingKe additional compressed opcodes).
 ; CHECK-NEXT:   xxiangshaname                    - 'XXiangShanAME' (OpenXiangShan Advanced Matrix Extension).
 ; CHECK-NEXT:   za128rs                          - 'Za128rs' (Reservation Set Size of at Most 128 Bytes).

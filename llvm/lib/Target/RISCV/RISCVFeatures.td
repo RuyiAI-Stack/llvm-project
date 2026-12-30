@@ -1419,6 +1419,25 @@ def NoStdExtYCapMode
 // Vendor extensions
 //===----------------------------------------------------------------------===//
 
+// Tenstorrent Blackhole Tensix extension
+
+def FeatureVendorXTTTensixBH
+    : RISCVExtension<1, 0, "Tenstorrent Blackhole Tensix instructions">;
+def HasVendorXTTTensixBH : Predicate<"Subtarget->hasVendorXTTTensixBH()">,
+    AssemblerPredicate<(all_of FeatureVendorXTTTensixBH), "'XTTTensixBH'">;
+
+// Sharing a proved encoding does not enable Blackhole's remaining ISA.
+def FeatureVendorXTTTensixWH
+    : RISCVExtension<1, 0, "Tenstorrent Wormhole Tensix instructions">;
+def HasVendorXTTTensixWH : Predicate<"Subtarget->hasVendorXTTTensixWH()">,
+    AssemblerPredicate<(all_of FeatureVendorXTTTensixWH), "'XTTTensixWH'">;
+def HasVendorXTTTensix
+    : Predicate<"Subtarget->hasVendorXTTTensixBH() || "
+                "Subtarget->hasVendorXTTTensixWH()">,
+      AssemblerPredicate<(any_of FeatureVendorXTTTensixBH,
+                                FeatureVendorXTTTensixWH),
+                         "'XTTTensixBH' or 'XTTTensixWH'">;
+
 // T-Head Extensions
 
 def FeatureVendorXTHeadBa

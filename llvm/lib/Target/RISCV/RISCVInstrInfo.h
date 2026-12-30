@@ -93,6 +93,10 @@ public:
 
   MCInst getNop() const override;
 
+  bool isSchedulingBoundary(const MachineInstr &MI,
+                            const MachineBasicBlock *MBB,
+                            const MachineFunction &MF) const override;
+
   Register isLoadFromStackSlot(const MachineInstr &MI,
                                int &FrameIndex) const override;
   Register isLoadFromStackSlot(const MachineInstr &MI, int &FrameIndex,
@@ -103,6 +107,7 @@ public:
                               TypeSize &MemBytes) const override;
 
   bool isReMaterializableImpl(const MachineInstr &MI) const override;
+  bool expandPostRAPseudo(MachineInstr &MI) const override;
 
   bool shouldBreakCriticalEdgeToSink(MachineInstr &MI) const override {
     return MI.getOpcode() == RISCV::ADDI && MI.getOperand(1).isReg() &&

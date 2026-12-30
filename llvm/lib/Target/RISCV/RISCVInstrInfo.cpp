@@ -17,6 +17,7 @@
 #include "RISCVMachineFunctionInfo.h"
 #include "RISCVStateAttributes.h"
 #include "RISCVSubtarget.h"
+#include "RISCVTensixMacro.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/Statistic.h"
@@ -30,6 +31,11 @@
 #include "llvm/CodeGen/RegisterScavenging.h"
 #include "llvm/CodeGen/StackMaps.h"
 #include "llvm/IR/DebugInfoMetadata.h"
+#include "llvm/IR/DiagnosticInfo.h"
+#include "llvm/IR/InstIterator.h"
+#include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/IntrinsicsRISCV.h"
+#include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Module.h"
 #include "llvm/MC/MCDwarf.h"
 #include "llvm/MC/MCInstBuilder.h"
@@ -65,6 +71,15 @@ namespace llvm::RISCV {
 #include "RISCVGenSearchableTables.inc"
 
 } // end namespace llvm::RISCV
+
+bool RISCVInstrInfo::isSchedulingBoundary(const MachineInstr &MI,
+                                          const MachineBasicBlock *MBB,
+                                          const MachineFunction &MF) const {
+  if (MI.getOpcode() == RISCV::PseudoTTReplayTemplateBegin ||
+      MI.getOpcode() == RISCV::PseudoTTReplayTemplateEnd)
+    return true;
+  return TargetInstrInfo::isSchedulingBoundary(MI, MBB, MF);
+}
 
 RISCVInstrInfo::RISCVInstrInfo(const RISCVSubtarget &STI)
     : RISCVGenInstrInfo(STI, RegInfo, RISCV::ADJCALLSTACKDOWN,
@@ -488,6 +503,39 @@ void RISCVInstrInfo::copyPhysRegVector(
   }
 }
 
+static StringRef getTensixCopyError(const MachineFunction &,
+                                    const TargetRegisterInfo &,
+                                    Register DstReg, Register SrcReg) {
+  if (RISCV::SFPRReadRegClass.contains(DstReg) ||
+      RISCV::SFPRReadRegClass.contains(SrcReg))
+    return "Tensix SFPU cannot synthesize a register copy";
+  return {};
+}
+
+bool RISCVInstrInfo::expandPostRAPseudo(MachineInstr &MI) const {
+  if (expandTensixMacroPseudo(MI, STI))
+    return true;
+  if (!MI.isCopy() || MI.allDefsAreDead() || MI.getOperand(1).isUndef() ||
+      MI.getOperand(0).getReg() == MI.getOperand(1).getReg())
+    return false;
+  auto &MF = *MI.getMF();
+  StringRef Error = getTensixCopyError(MF, *STI.getRegisterInfo(),
+                                       MI.getOperand(0).getReg(),
+                                       MI.getOperand(1).getReg());
+  if (Error.empty())
+    return false;
+
+  // The generic COPY expander erases the instruction after copyPhysReg,
+  // whose void interface cannot return failure. Retain the real def/use on
+  // this failed allocation so subsequent verification remains well-formed;
+  // the target printer rejects the failed function without emitting it.
+  MF.getProperties().setFailedRegAlloc();
+  MF.getInfo<RISCVMachineFunctionInfo>()->setTensixCodegenFailed();
+  MF.getFunction().getContext().diagnose(
+      DiagnosticInfoUnsupported(MF.getFunction(), Error));
+  return true;
+}
+
 void RISCVInstrInfo::copyPhysReg(MachineBasicBlock &MBB,
                                  MachineBasicBlock::iterator MBBI,
                                  const DebugLoc &DL, Register DstReg,
@@ -495,6 +543,17 @@ void RISCVInstrInfo::copyPhysReg(MachineBasicBlock &MBB,
                                  bool RenamableDest, bool RenamableSrc) const {
   const RISCVRegisterInfo *TRI = STI.getRegisterInfo();
   RegState KillFlag = getKillRegState(KillSrc);
+  auto &MF = *MBB.getParent();
+  StringRef Error = getTensixCopyError(MF, *TRI, DstReg, SrcReg);
+  if (!Error.empty()) {
+    if (DstReg == SrcReg)
+      return;
+    MF.getProperties().setFailedRegAlloc();
+    MF.getInfo<RISCVMachineFunctionInfo>()->setTensixCodegenFailed();
+    MF.getFunction().getContext().diagnose(
+        DiagnosticInfoUnsupported(MF.getFunction(), Error));
+    return;
+  }
 
   if (RISCV::GPRRegClass.contains(DstReg, SrcReg)) {
     BuildMI(MBB, MBBI, DL, get(RISCV::ADDI), DstReg)
@@ -691,6 +750,13 @@ void RISCVInstrInfo::storeRegToStackSlot(MachineBasicBlock &MBB,
                                          const TargetRegisterClass *RC,
                                          Register VReg,
                                          MachineInstr::MIFlag Flags) const {
+  if (RISCV::SFPRReadRegClass.hasSubClassEq(RC)) {
+    auto &MF = *MBB.getParent();
+    MF.getInfo<RISCVMachineFunctionInfo>()->setTensixCodegenFailed();
+    MF.getFunction().getContext().diagnose(DiagnosticInfoUnsupported(
+        MF.getFunction(), "Tensix SFPU registers cannot spill or reload"));
+    return;
+  }
   MachineFunction *MF = MBB.getParent();
   MachineFrameInfo &MFI = MF->getFrameInfo();
   Align Alignment = MFI.getObjectAlign(FI);
@@ -785,6 +851,13 @@ void RISCVInstrInfo::loadRegFromStackSlot(MachineBasicBlock &MBB,
                                           const TargetRegisterClass *RC,
                                           Register VReg, unsigned SubReg,
                                           MachineInstr::MIFlag Flags) const {
+  if (RISCV::SFPRReadRegClass.hasSubClassEq(RC)) {
+    auto &MF = *MBB.getParent();
+    MF.getInfo<RISCVMachineFunctionInfo>()->setTensixCodegenFailed();
+    MF.getFunction().getContext().diagnose(DiagnosticInfoUnsupported(
+        MF.getFunction(), "Tensix SFPU registers cannot spill or reload"));
+    return;
+  }
   MachineFunction *MF = MBB.getParent();
   MachineFrameInfo &MFI = MF->getFrameInfo();
   Align Alignment = MFI.getObjectAlign(FI);
@@ -3605,9 +3678,12 @@ bool RISCVInstrInfo::verifyInstruction(const MachineInstr &MI,
       return false;
     }
     if (Op.isReg() && Op.getReg().isValid()) {
-      const MachineRegisterInfo &MRI = MI.getParent()->getParent()->getRegInfo();
-      auto *RC = MRI.getRegClass(Op.getReg());
-      if (!RISCV::GPRNoX0RegClass.hasSubClassEq(RC)) {
+      Register Reg = Op.getReg();
+      bool IsGPRNoX0 = Reg.isPhysical()
+                           ? RISCV::GPRNoX0RegClass.contains(Reg)
+                           : RISCV::GPRNoX0RegClass.hasSubClassEq(
+                                 MI.getParent()->getParent()->getRegInfo().getRegClass(Reg));
+      if (!IsGPRNoX0) {
         ErrInfo = "Invalid register class for VL operand";
         return false;
       }
@@ -3705,7 +3781,8 @@ bool RISCVInstrInfo::canFoldIntoAddrMode(const MachineInstr &MemI, Register Reg,
     break;
   }
 
-  if (MemI.getOperand(0).getReg() == Reg)
+  if (MemI.getOperand(0).getReg() == Reg || !MemI.getOperand(1).isReg() ||
+      MemI.getOperand(1).getReg() != Reg)
     return false;
 
   if (AddrI.getOpcode() != RISCV::ADDI || !AddrI.getOperand(1).isReg() ||
@@ -3742,6 +3819,7 @@ MachineInstr *RISCVInstrInfo::emitLdStWithAddr(MachineInstr &MemI,
       .addReg(MemI.getOperand(0).getReg(), getDefRegState(MemI.mayLoad()))
       .addReg(AM.BaseReg)
       .addImm(AM.Displacement)
+      .copyImplicitOps(MemI)
       .setMemRefs(MemI.memoperands())
       .setMIFlags(MemI.getFlags());
 }
@@ -4091,14 +4169,11 @@ bool RISCVInstrInfo::analyzeCandidate(const outliner::Candidate &C) const {
     return true;
   }
 
-  // If last instruction is return then we can rely on
-  // the verification already performed in the getOutliningTypeImpl.
-  if (C.back().isReturn()) {
-    assert(!cannotInsertTailCall(*C.getMBB()) &&
-           "The candidate who uses return instruction must be outlined "
-           "using tail call");
-    return false;
-  }
+  // Earlier outlined candidates in the same MBB (e.g. MachineOutlinerRegSave
+  // using X6) can introduce a read of TailExpandUseRegNo after initial
+  // instruction classification. Reject the tail-call candidate cleanly.
+  if (C.back().isReturn())
+    return cannotInsertTailCall(*C.getMBB());
 
   // Filter out candidates where the X5 register (t0) can't be used to setup
   // the function call.
@@ -4219,6 +4294,9 @@ outliner::InstrType RISCVInstrInfo::getOutliningTypeImpl(
   // outlined only if in a tail call.
   if (MI.isCFIInstruction())
     return outliner::InstrType::Legal;
+
+  if (MI.isNotDuplicable())
+    return outliner::InstrType::Illegal;
 
   if (cannotInsertTailCall(*MBB) &&
       (MI.isReturn() || isMIModifiesReg(MI, TRI, RISCV::X5)))

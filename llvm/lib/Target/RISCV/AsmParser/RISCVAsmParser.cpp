@@ -41,6 +41,7 @@
 #include "llvm/Support/Debug.h"
 #include "llvm/Support/MathExtras.h"
 #include "llvm/Support/RISCVAttributes.h"
+#include "llvm/Support/SaveAndRestore.h"
 #include "llvm/TargetParser/RISCVISAInfo.h"
 
 #include <limits>
@@ -123,6 +124,7 @@ class RISCVAsmParser : public MCTargetAsmParser {
                                       unsigned Kind) override;
 
   MCRegister matchRegisterNameHelper(StringRef Name) const;
+  bool AllowTensixRegisters = false;
   bool parseRegister(MCRegister &Reg, SMLoc &StartLoc, SMLoc &EndLoc) override;
   ParseStatus tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
                                SMLoc &EndLoc) override;
@@ -1592,11 +1594,15 @@ std::string RISCVAsmParser::getCustomOperandDiag(unsigned MatchError) {
     return Range(0, (1 << 10) - 1);
   case Match_InvalidUImm11:
     return Range(0, (1 << 11) - 1);
+  case Match_InvalidUImm12:
+    return Range(0, (1 << 12) - 1);
   case Match_InvalidUImm14Lsb00:
     return Range(0, (1 << 14) - 4,
                  "immediate must be a multiple of 4 bytes in the range");
   case Match_InvalidUImm16NonZero:
     return Range(1, (1 << 16) - 1);
+  case Match_InvalidUImm16:
+    return Range(0, (1 << 16) - 1);
   case Match_InvalidSImm12:
     return Range(-(1 << 11), (1 << 11) - 1);
   case Match_InvalidSImm12LO:
@@ -1869,6 +1875,14 @@ MCRegister RISCVAsmParser::matchRegisterNameHelper(StringRef Name) const {
   if (!Reg)
     Reg = MatchRegisterAltName(Name);
   if (isRVE() && Reg >= RISCV::X16 && Reg <= RISCV::X31)
+    Reg = MCRegister();
+  if (!AllowTensixRegisters &&
+      ((Reg >= RISCV::TT_C8 && Reg <= RISCV::TT_C15) ||
+       (Reg >= RISCV::TT_L0 && Reg <= RISCV::TT_L7) ||
+       Reg == RISCV::TT_CC || Reg == RISCV::TT_CCSTACK ||
+       Reg == RISCV::TT_CONFIG || Reg == RISCV::TT_DST ||
+       Reg == RISCV::TT_ISSUE || Reg == RISCV::TT_PRNG ||
+       Reg == RISCV::TT_STAGE))
     Reg = MCRegister();
   return Reg;
 }
@@ -2649,9 +2663,12 @@ ParseStatus RISCVAsmParser::parseMaskReg(OperandVector &Operands) {
 
   StringRef Name = getLexer().getTok().getIdentifier();
   if (!Name.consume_back(".t")) {
-    // Non-register identifiers may belong to another optional operand in an
-    // overloaded mnemonic. Let the matcher try those alternatives.
-    if (matchRegisterNameHelper(Name))
+    // Only vector registers require the mask suffix. Other identifiers may
+    // belong to an optional operand in an overloaded mnemonic: for example,
+    // the tile-size spelling l2 also names a Tensix SFPU register.
+    MCRegister Reg = matchRegisterNameHelper(Name);
+    if (Reg && getContext().getRegisterInfo()->getRegClass(RISCV::VRRegClassID)
+                   .contains(Reg))
       return Error(getLoc(), "expected '.t' suffix");
     return ParseStatus::NoMatch;
   }
@@ -3115,6 +3132,8 @@ ParseStatus RISCVAsmParser::parseZcmpStackAdj(OperandVector &Operands,
 /// information, adding to Operands. If operand was parsed, returns false, else
 /// true.
 bool RISCVAsmParser::parseOperand(OperandVector &Operands, StringRef Mnemonic) {
+  SaveAndRestore SavedAllowTensix(AllowTensixRegisters,
+                                  Mnemonic.starts_with("tt"));
   // BDLAME memory operands end in a role after `mr, (rs1), rs2`.
   if (getSTI().hasFeature(RISCV::FeatureVendorXBDLAME) &&
       Operands.size() == 6 && getTok().is(AsmToken::Identifier) &&
@@ -4529,7 +4548,17 @@ bool RISCVAsmParser::validateInstruction(MCInst &Inst,
 bool RISCVAsmParser::processInstruction(MCInst &Inst, SMLoc IDLoc,
                                         OperandVector &Operands,
                                         MCStreamer &Out) {
+  // .option directives can enable incompatible extensions after STI
+  // construction. Check the Tensix contract without changing the ordinary
+  // assembler's .attribute arch handling of the base architecture.
+  if (getSTI().getFeatureBits()[RISCV::FeatureVendorXTTTensixBH] ||
+      getSTI().getFeatureBits()[RISCV::FeatureVendorXTTTensixWH])
+    RISCVFeatures::validate(getSTI().getTargetTriple(), getSTI().getFeatureBits());
   Inst.setLoc(IDLoc);
+  if (llvm::Error E = RISCV::verifyTensixMCInstruction(
+          Inst, MII, *getContext().getRegisterInfo(),
+          getSTI().hasFeature(RISCV::FeatureVendorXTTTensixWH)))
+    return Error(IDLoc, toString(std::move(E)));
 
   switch (Inst.getOpcode()) {
   default:

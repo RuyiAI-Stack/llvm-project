@@ -133,6 +133,9 @@ void RISCVCodeGenPassBuilder::addPreISel(PassManagerWrapper &PMW) {
     GMOptions.SizeOnly = false;
     addModulePass(GlobalMergePass(&getTM(), GMOptions), PMW);
   }
+
+  addFunctionPass(RISCVTensixNewPMGate(&getTM()), PMW);
+  addFunctionPass(RISCVTensixIssueWordFoldPass(&getTM()), PMW);
 }
 
 void RISCVCodeGenPassBuilder::addCodeGenPrepare(PassManagerWrapper &PMW) {
@@ -310,11 +313,9 @@ void RISCVCodeGenPassBuilder::addPreEmitPass2(PassManagerWrapper &PMW) {
   // progress in the LR/SC block.
   addMachineFunctionPass(RISCVExpandPseudoAtomicsPass(), PMW);
 
-  // KCFI indirect call checks are lowered to a bundle.
+  // Unpack KCFI call checks and any other ordinary bundles before emission.
   addMachineFunctionPass(
-      UnpackMachineBundlesPass([&](const MachineFunction &MF) {
-        return MF.getFunction().getParent()->getModuleFlag("kcfi");
-      }),
+      UnpackMachineBundlesPass([](const MachineFunction &) { return true; }),
       PMW);
 
   // RISCVTargetMachine's constructor sets Options.enable_cfi_instr_inserter to
