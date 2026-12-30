@@ -19,6 +19,9 @@
 #include "RISCVRegisterInfo.h"
 #include "RISCVSelectionDAGInfo.h"
 #include "RISCVSubtarget.h"
+#include "RISCVTensixBoundLowering.h"
+#include "RISCVTensixMacro.h"
+#include "RISCVTensixNativeLowering.h"
 #include "RISCVVectorUtils.h"
 #include "llvm/ADT/SmallSet.h"
 #include "llvm/ADT/SmallVector.h"
@@ -41,6 +44,7 @@
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/IntrinsicsTT.h"
 #include "llvm/IR/IntrinsicsRISCV.h"
 #include "llvm/MC/MCCodeEmitter.h"
 #include "llvm/MC/MCInstBuilder.h"
@@ -68,7 +72,8 @@ static const unsigned ZvfbfaOps[] = {
     ISD::STRICT_FMUL, ISD::STRICT_FMA,  ISD::SETCC};
 
 RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
-                                         const RISCVSubtarget &STI)
+                                         const RISCVSubtarget &STI,
+                                         bool TensixExecutor)
     : TargetLowering(TM, STI), Subtarget(STI) {
 
   RISCVABI::ABI ABI = Subtarget.getTargetABI();
@@ -419,6 +424,7 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
     }
   }
 
+
   // Compute derived properties from the register classes.
   computeRegisterProperties(STI.getRegisterInfo());
 
@@ -526,6 +532,15 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
     if (!Subtarget.is64Bit())
       setOperationAction({ISD::FSHL, ISD::FSHR}, MVT::i64, Custom);
   }
+
+  // Also custom-lower when the feature is absent, to diagnose use of the
+  // formal Tensix intrinsics instead of silently emitting an external call.
+  setOperationAction(ISD::INTRINSIC_VOID, {MVT::Other, MVT::i1, MVT::i16},
+                     Custom);
+  if (Subtarget.hasVendorXTTTensixBH() || Subtarget.hasVendorXTTTensixWH())
+    // Intrinsic operation legalization is queried with MVT::Other, even
+    // when the intrinsic returns the legal SFPU vector carrier.
+    setOperationAction(ISD::INTRINSIC_W_CHAIN, MVT::Other, Custom);
 
   setOperationAction(ISD::BSWAP, XLenVT,
                      Subtarget.hasREV8Like() ? Legal : Expand);
@@ -2245,7 +2260,12 @@ RISCVTargetLowering::RISCVTargetLowering(const TargetMachine &TM,
   if (Subtarget.hasStdExtP() && Subtarget.is64Bit())
     setTargetDAGCombine(ISD::ZERO_EXTEND_VECTOR_INREG);
 
-  setMaxDivRemBitWidthSupported(Subtarget.is64Bit() ? 128 : 64);
+  // The Tensix firmware ABI on RV32 has no compiler-rt division helpers.
+  // This also applies to NCRISC, which has no Tensix instruction extension.
+  unsigned MaxDivRemWidth = Subtarget.is64Bit() ? 128 : 64;
+  if (!Subtarget.is64Bit() && TensixExecutor)
+    MaxDivRemWidth = 32;
+  setMaxDivRemBitWidthSupported(MaxDivRemWidth);
 
   setMaxLargeFPConvertBitWidthSupported(Subtarget.is64Bit() ? 128 : 64);
 
@@ -15069,6 +15089,8 @@ lowerFixedVectorSegLoadIntrinsics(unsigned IntNo, SDValue Op,
 
 SDValue RISCVTargetLowering::LowerINTRINSIC_W_CHAIN(SDValue Op,
                                                     SelectionDAG &DAG) const {
+  if (SDValue Bound = lowerTensixBoundSFPUIntrinsic(Op, DAG, Subtarget))
+    return Bound;
   if (Subtarget.hasVendorXAME())
     if (SDValue Lowered = lowerXAMEScalarOperands(Op, DAG, Subtarget))
       return Lowered;
@@ -15220,6 +15242,12 @@ lowerFixedVectorSegStoreIntrinsics(unsigned IntNo, SDValue Op,
 
 SDValue RISCVTargetLowering::LowerINTRINSIC_VOID(SDValue Op,
                                                  SelectionDAG &DAG) const {
+  if (SDValue Bound = lowerTensixBoundSFPUIntrinsic(Op, DAG, Subtarget))
+    return Bound;
+  if (SDValue Macro = lowerTensixMacroIntrinsic(Op, DAG, Subtarget))
+    return Macro;
+  if (SDValue Tensix = lowerTensixNativeIntrinsic(Op, DAG, Subtarget))
+    return Tensix;
   if (Subtarget.hasVendorXAME())
     if (SDValue Lowered = lowerXAMEScalarOperands(Op, DAG, Subtarget))
       return Lowered;
@@ -15231,6 +15259,48 @@ SDValue RISCVTargetLowering::LowerINTRINSIC_VOID(SDValue Op,
   switch (IntNo) {
   default:
     break;
+  case Intrinsic::tt_wh_coprocessor_wait:
+  case Intrinsic::tt_bh_coprocessor_wait: {
+    const bool IsWH = IntNo == Intrinsic::tt_wh_coprocessor_wait;
+    if (Subtarget.is64Bit() ||
+        !(IsWH ? Subtarget.hasVendorXTTTensixWH()
+               : Subtarget.hasVendorXTTTensixBH()))
+      reportFatalUsageError(
+          IsWH ? "coprocessor wait requires RV32 +xtttensixwh"
+               : "coprocessor wait requires RV32 +xtttensixbh");
+    // The two scalar results are scratch defs, not source values. Keep the
+    // unknown memory chain and the TT_ISSUE dependence intact until emission.
+    SDVTList Results = DAG.getVTList(MVT::i32, MVT::i32, MVT::Other);
+    return SDValue(DAG.getMachineNode(RISCV::PseudoTTCoprocessorWait, SDLoc(Op),
+                                      Results, Op.getOperand(0)),
+                   2);
+  }
+  case Intrinsic::tt_wh_read_response:
+  case Intrinsic::tt_bh_read_response: {
+    const bool IsWH = IntNo == Intrinsic::tt_wh_read_response;
+    if (Subtarget.is64Bit() ||
+        (IsWH ? Subtarget.hasVendorXTTTensixBH()
+              : Subtarget.hasVendorXTTTensixWH()))
+      reportFatalUsageError(
+          "Tensix intrinsic architecture does not match target feature");
+    return SDValue(DAG.getMachineNode(RISCV::PseudoTTReadResponse, SDLoc(Op),
+                                      MVT::Other, Op.getOperand(2),
+                                      Op.getOperand(0)),
+                   0);
+  }
+  case Intrinsic::tt_wh_dependent_use:
+  case Intrinsic::tt_bh_dependent_use: {
+    const bool IsWH = IntNo == Intrinsic::tt_wh_dependent_use;
+    if (!(IsWH ? Subtarget.hasVendorXTTTensixWH()
+               : Subtarget.hasVendorXTTTensixBH()))
+      reportFatalUsageError(
+          IsWH ? "Tensix intrinsic requires +xtttensixwh"
+               : "Tensix intrinsic requires +xtttensixbh");
+    return SDValue(DAG.getMachineNode(RISCV::PseudoTTDependentUse, SDLoc(Op),
+                                      MVT::Other, Op.getOperand(2),
+                                      Op.getOperand(0)),
+                   0);
+  }
   case Intrinsic::riscv_seg2_store_mask:
   case Intrinsic::riscv_seg3_store_mask:
   case Intrinsic::riscv_seg4_store_mask:
@@ -29732,6 +29802,8 @@ static MachineBasicBlock *emitFROUND(MachineInstr &MI, MachineBasicBlock *MBB,
 MachineBasicBlock *
 RISCVTargetLowering::EmitInstrWithCustomInserter(MachineInstr &MI,
                                                  MachineBasicBlock *BB) const {
+  if (auto *Bound = emitTensixBoundSFPUInstruction(MI, BB, Subtarget))
+    return Bound;
   switch (MI.getOpcode()) {
   default:
     llvm_unreachable("Unexpected instr type to insert");

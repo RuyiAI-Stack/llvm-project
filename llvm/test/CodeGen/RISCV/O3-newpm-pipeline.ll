@@ -44,6 +44,8 @@
 ; CHECK-NEXT: riscv-promote-constant
 ; CHECK-NEXT: global-merge
 ; CHECK-NEXT: function
+; CHECK-NEXT:   RISCVTensixNewPMGate
+; CHECK-NEXT:   RISCVTensixIssueWordFoldPass
 ; CHECK-NEXT:   inline-asm-prepare
 ; CHECK-NEXT:   safe-stack
 ; CHECK-NEXT:   stack-protector
